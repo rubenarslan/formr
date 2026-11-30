@@ -37,11 +37,6 @@ participants you added with \emph{New Named User}.}
 With \code{join = TRUE}, a processed tibble with class \code{formr_results}.
 With \code{join = FALSE}, a named list of processed tibbles, one per survey
 (plus \code{shuffles} when the run has Shuffle assignments).
-
-Either way, when only one table comes back and it can't be matched to
-one survey in the run (the survey is placed in the run twice, or
-\code{item_names} asks for half of its items or fewer), you get that table
-unprocessed, test sessions included, with a warning.
 }
 \description{
 This is the main function for scientists. It fetches data from the API,
@@ -49,10 +44,9 @@ automatically cleans types (dates/numbers), reverses items, computes scales,
 and joins everything into one dataframe.
 }
 \details{
-Joining works as in \code{\link[=formr_api_fetch_results]{formr_api_fetch_results()}}: when more than
-one table comes back (several surveys, or one survey plus the run's
-Shuffle assignments), every column except \code{session} gets the survey's
-name as a suffix, e.g. \code{extraversion_intake}.
+Joining works as in \code{\link[=formr_api_fetch_results]{formr_api_fetch_results()}}: when two or more
+surveys come back, every column except \code{session} gets the survey's name
+as a suffix, e.g. \code{extraversion_intake}.
 }
 \examples{
 \dontrun{

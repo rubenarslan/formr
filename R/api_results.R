@@ -11,10 +11,11 @@
 #' columns `session`, `created`, `current_position` and the items. Test
 #' sessions are included.
 #'
-#' When more than one table comes back, including the Shuffle table,
-#' `join = TRUE` adds the survey's name as a suffix to every column except
-#' `session` (`mood` becomes `mood_diary`, `created` becomes
-#' `created_diary`), not only to names that occur in several surveys.
+#' When two or more survey tables come back, `join = TRUE` adds the survey's
+#' name as a suffix to every column except `session` (`mood` becomes
+#' `mood_diary`, `created` becomes `created_diary`), not only to names that
+#' occur in several surveys. Shuffle assignments are joined as columns named
+#' after the Shuffle's position, such as `shuffle_20`.
 #'
 #' @param run_name Name of the run. Defaults to `.formr$run_name`,
 #'   which is set automatically when the code runs inside an OpenCPU
@@ -25,22 +26,21 @@
 #' @param item_names Optional character vector of item names to filter by.
 #' @param join Logical. If TRUE, joins the results into a single data frame
 #'   by `session` (see Details for the column names).
-#' @return With `join = FALSE` (the default), a tibble if only one survey
-#'   table came back and there are no Shuffle assignments, otherwise a named
-#'   list of tibbles, one per survey (plus `shuffles`). With `join = TRUE`, a
-#'   single tibble.
+#' @return With `join = FALSE` (the default), a tibble if one survey table
+#'   came back (e.g. because you named one survey), with the Shuffle
+#'   assignments, if there are any, as its attribute `"shuffles"`. Otherwise a
+#'   named list of tibbles, one per survey, plus `shuffles` if there are Shuffle
+#'   assignments. With `join = TRUE`, a single tibble.
 #' @export
 #' @examples
 #' \dontrun{
 #' # Not run: needs a live formr server and an authenticated session.
 #' diary <- formr_api_fetch_results("my-study", surveys = "diary",
 #'   item_names = c("mood", "sleep_hours"))
-#' # A tibble if only this table came back, else a list with one per survey
-#' if (!is.data.frame(diary)) diary <- diary$diary
 #' mean(diary$mood, na.rm = TRUE)
 #'
-#' # Everything, joined by session: in a run with several surveys (or a
-#' # Shuffle), every column gets the survey's name as a suffix
+#' # Everything, joined by session: in a run with several surveys, every
+#' # column gets the survey's name as a suffix
 #' all <- formr_api_fetch_results("my-study", join = TRUE)
 #' grep("_intake$", names(all), value = TRUE)
 #' }
@@ -50,6 +50,26 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 		stop("run_name is required (no .formr$run_name available -- pass it explicitly when running outside rforms.org)")
 	}
 
+	results_list <- .fetch_result_tables(run_name, surveys = surveys,
+		session_ids = session_ids, item_names = item_names)
+	
+	if (join || length(results_list) == 0) return(.join_results(results_list))
+	
+	survey_names <- setdiff(names(results_list), "shuffles")
+	if (length(survey_names) == 1) {
+		results <- results_list[[survey_names]]
+		attr(results, "shuffles") <- results_list[["shuffles"]]
+		return(results)
+	}
+	return(results_list)
+}
+
+#' Helper: Fetch a run's result tables
+#'
+#' Returns a list with a tibble per survey, named as the server names them,
+#' and `shuffles` if there are Shuffle assignments.
+#' @noRd
+.fetch_result_tables <- function(run_name, surveys = NULL, session_ids = NULL, item_names = NULL) {
 	query <- list()
 	if (!is.null(surveys)) query$surveys <- paste(surveys, collapse = ",")
 	if (!is.null(session_ids)) query$sessions <- paste(session_ids, collapse = ",")
@@ -59,9 +79,15 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 	
 	if (length(res) == 0) {
 		message("No results found.")
-		return(dplyr::tibble(session = character()))
+		return(list())
 	}
 	
+	.result_tables(res)
+}
+
+#' Helper: Turn the server's answer into result tables
+#' @noRd
+.result_tables <- function(res) {
 	clean_json_to_df <- function(rows) {
 		if (length(rows) == 0) return(dplyr::tibble(session = character()))
 		df <- dplyr::bind_rows(rows)
@@ -90,11 +116,7 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 	
 	results_list <- purrr::map(res, clean_json_to_df)
 	if (!is.null(shuffle_df)) results_list$shuffles <- shuffle_df
-	
-	if (join) return(.join_results(results_list))
-	
-	if (length(results_list) == 1 && is.null(shuffle_df)) return(results_list[[1]])
-	return(results_list)
+	results_list
 }
 
 #' Get and Process Run Results
@@ -117,19 +139,13 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #'   participants you added with *New Named User*.
 #' @param verbose Logical. Print progress messages?
 #'
-#' @details Joining works as in [formr_api_fetch_results()]: when more than
-#'   one table comes back (several surveys, or one survey plus the run's
-#'   Shuffle assignments), every column except `session` gets the survey's
-#'   name as a suffix, e.g. `extraversion_intake`.
+#' @details Joining works as in [formr_api_fetch_results()]: when two or more
+#'   surveys come back, every column except `session` gets the survey's name
+#'   as a suffix, e.g. `extraversion_intake`.
 #'
 #' @return With `join = TRUE`, a processed tibble with class `formr_results`.
 #'   With `join = FALSE`, a named list of processed tibbles, one per survey
 #'   (plus `shuffles` when the run has Shuffle assignments).
-#'
-#'   Either way, when only one table comes back and it can't be matched to
-#'   one survey in the run (the survey is placed in the run twice, or
-#'   `item_names` asks for half of its items or fewer), you get that table
-#'   unprocessed, test sessions included, with a warning.
 #' @export
 #' @examples
 #' \dontrun{
@@ -182,39 +198,7 @@ formr_api_results <- function(run_name = .formr$run_name,
 	
 	# 3. Fetch Results
 	log_msg("Fetching results...")
-	raw_results_list <- formr_api_fetch_results(run_name, ..., join = FALSE)
-	
-	# --- SAFE FINGERPRINTING (Single DF Case) ---
-	if (inherits(raw_results_list, "data.frame")) {
-		data_cols <- names(raw_results_list)
-		possible_matches <- c()
-		
-		if (!is.null(structure$units)) {
-			for (unit in structure$units) {
-				if (unit$type == "Survey" && !is.null(unit$survey_data$items)) {
-					meta_items <- dplyr::bind_rows(unit$survey_data$items)
-					relevant_items <- meta_items$name[ !meta_items$type %in% c("note", "submit", "block") ]
-					
-					overlap_count <- sum(relevant_items %in% data_cols)
-					total_relevant <- length(relevant_items)
-					
-					if (total_relevant > 0 && (overlap_count / total_relevant) > 0.5) {
-						possible_matches <- c(possible_matches, unit$survey_data$name)
-					}
-				}
-			}
-		}
-		
-		if (length(possible_matches) == 1) {
-			guessed_name <- possible_matches[1]
-			log_msg("... Auto-detected survey: '%s'", guessed_name)
-			raw_results_list <- list(raw_results_list)
-			names(raw_results_list) <- guessed_name
-		} else {
-			warning("Could not match single result dataframe to Run Structure. Returning raw data.")
-			return(raw_results_list)
-		}
-	}
+	raw_results_list <- .fetch_result_tables(run_name, ...)
 	
 	# 4. Processing Pipeline
 	process_single_survey <- function(df, survey_name) {
@@ -225,7 +209,10 @@ formr_api_results <- function(run_name = .formr$run_name,
 		
 		# 2. Identify and Drop Non-Data Columns
 		survey_meta <- .extract_items_for_survey(structure, survey_name)
-		if (is.null(survey_meta)) return(df)
+		if (is.null(survey_meta)) {
+			warning(sprintf("The run structure has no items for survey '%s'. Returning its data unprocessed.", survey_name), call. = FALSE)
+			return(df)
+		}
 		
 		# Define types that DO NOT contain user data
 		ignored_types <- c("note", "submit", "block", "mcq_header", "button", "image")
@@ -651,8 +638,9 @@ formr_api_aggregate <- function(results, item_list, min_items = 2) {
 	if (length(results_list) == 0) return(dplyr::tibble(session = character()))
 	if (length(results_list) == 1) return(results_list[[1]])
 	
+	n_surveys <- sum(names(results_list) != "shuffles")
 	results_list_renamed <- purrr::imap(results_list, function(df, name) {
-		if (name == "shuffles") return(df)
+		if (name == "shuffles" || n_surveys < 2) return(df)
 		
 		cols_to_rename <- setdiff(names(df), "session")
 		if (length(cols_to_rename) > 0) {
@@ -671,7 +659,7 @@ formr_api_aggregate <- function(results, item_list, min_items = 2) {
 	if (is.null(structure$units)) return(NULL)
 	
 	for (unit in structure$units) {
-		if (unit$type == "Survey" && !is.null(unit$survey_data$name)) {
+		if (!is.null(unit$survey_data$name)) {
 			if (trimws(unit$survey_data$name) == trimws(survey_name)) {
 				items <- unit$survey_data$items
 				if (is.null(items) || length(items) == 0) return(NULL)

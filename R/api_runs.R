@@ -271,7 +271,7 @@ as.data.frame.formr_api_run_structure <- function(x, ...) {
 	do.call(rbind, lapply(x$units, function(u) {
 		details <- ""
 		
-		if (u$type == "Survey") {
+		if (!is.null(u$survey_data$name)) {
 			n_items <- if(!is.null(u$survey_data$items)) length(u$survey_data$items) else 0
 			details <- sprintf("%s (%d items)", u$survey_data$name, n_items)
 		} else if (u$type %in% c("SkipForward", "SkipBackward")) {
