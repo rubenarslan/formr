@@ -261,3 +261,19 @@ test_that("formr_recognise keeps the time of datetimes written with a T", {
 	expect_equal(format(out$bedtime, "%Y-%m-%d %H:%M:%S"),
 		c("2024-05-01 23:45:00", "2024-05-02 22:30:15", NA, "2024-05-03 21:05:00"))
 })
+
+test_that("formr_post_process_results removes the test sessions it is given", {
+	extdata <- function(file) system.file("extdata", file, package = "formr", mustWork = TRUE)
+	results <- jsonlite::fromJSON(extdata("BFI_post.json"))[1:5, ]
+	results$session <- c("real", "AnnaXXXnamed", "OwnTest", "KoalaXXXtest", NA)
+	items <- formr_items(path = extdata("BFI_post_items.json"))
+	process <- function(...) {
+		suppressMessages(formr_post_process_results(items, results, quiet = TRUE, ...))$session
+	}
+
+	expect_equal(process(test_sessions = c("OwnTest", "KoalaXXXtest")), c("real", "AnnaXXXnamed"))
+	expect_equal(process(test_sessions = character(0)),
+		c("real", "AnnaXXXnamed", "OwnTest", "KoalaXXXtest"))
+	expect_equal(process(), c("real", "OwnTest"))
+	expect_length(process(remove_test_sessions = FALSE), 5)
+})

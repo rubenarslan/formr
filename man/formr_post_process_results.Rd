@@ -13,7 +13,8 @@ formr_post_process_results(
   quiet = FALSE,
   item_displays = NULL,
   tag_missings = !is.null(item_displays),
-  remove_test_sessions = TRUE
+  remove_test_sessions = TRUE,
+  test_sessions = NULL
 )
 }
 \arguments{
@@ -33,7 +34,13 @@ formr_post_process_results(
 
 \item{tag_missings}{should missings that result from an item not being shown be distinguished from missings due to skipped questions?}
 
-\item{remove_test_sessions}{by default, formr removes results resulting from test session (animal names and null session codes)}
+\item{remove_test_sessions}{by default, formr removes results resulting from test sessions and those without a session code}
+
+\item{test_sessions}{codes of the test sessions to remove. formr's survey exports
+don't say which sessions are tests; the API does (see \code{\link[=formr_api_sessions]{formr_api_sessions()}} and the example).
+By default, sessions are removed whose code contains "XXX". Test sessions have such codes
+(an animal name, XXX and random characters), but so do the participants you added with
+\emph{New Named User}.}
 }
 \value{
 A data.frame/tibble with recognised types, reverse-keyed items flipped,
@@ -52,4 +59,11 @@ item_displays = jsonlite::fromJSON(
 	system.file('extdata/BFI_post_itemdisplay.json', package = 'formr', mustWork = TRUE))
 processed_results = formr_post_process_results(items, results, item_displays = item_displays,
 compute_alphas = FALSE, plot_likert = FALSE)
+
+\dontrun{
+# Not run: needs a live formr server and an authenticated session.
+# Remove exactly the sessions that formr marks as tests
+test <- formr_api_sessions('my-study', testing = TRUE, limit = 10000)
+formr_results('training_diary', test_sessions = test$session)
+}
 }

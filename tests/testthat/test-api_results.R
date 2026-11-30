@@ -150,3 +150,91 @@ test_that("formr_api_recognise leaves text it can't read as a datetime", {
 
 	expect_identical(as.vector(formr_api_recognise(item_list, df)$bedtime), "After Ten")
 })
+
+# ---- Test sessions ---------------------------------------------------
+
+mood_run <- function(sessions = fake_sessions(
+		c("real", "AnnaXXXnamed", "randomXXXcode", "OwnTest", "KoalaXXXtest"),
+		c(FALSE, FALSE, FALSE, TRUE, TRUE))) {
+	codes <- c("real", "AnnaXXXnamed", "randomXXXcode", "OwnTest", "KoalaXXXtest")
+	items <- list(list(type = "number", name = "mood", label = "Mood"))
+	list(
+		"runs/my-study/structure" = fake_structure(list(diary = items, evening = items)),
+		"runs/my-study/sessions" = sessions,
+		"runs/my-study/results" = list(
+			diary = lapply(codes, function(code) {
+				list(session = code, created = "2026-01-01 10:00:00", mood = "3")
+			}),
+			evening = list(),
+			shuffles = lapply(codes, function(code) {
+				list(run_session = code, position = 20, unit_id = 7, group = "group_1")
+			})
+		)
+	)
+}
+
+test_that("formr_api_results removes test sessions by their flag, not by their code", {
+	requests <- local_fake_api(mood_run())
+
+	expect_no_warning(results <- formr_api_results("my-study", join = FALSE, verbose = FALSE))
+
+	expect_equal(results$diary$session, c("real", "AnnaXXXnamed", "randomXXXcode"))
+	expect_equal(results$shuffles$session, c("real", "AnnaXXXnamed", "randomXXXcode"))
+	expect_equal(formr_api_results("my-study", verbose = FALSE)$session,
+		c("real", "AnnaXXXnamed", "randomXXXcode"))
+
+	asked <- Filter(function(r) r$endpoint == "runs/my-study/sessions", requests$log)
+	expect_equal(asked[[1]]$query, list(limit = 10000, offset = 0, testing = 1))
+})
+
+test_that("formr_api_results keeps every session of a run without test sessions", {
+	codes <- c("real", "AnnaXXXnamed", "randomXXXcode", "OwnTest", "KoalaXXXtest")
+	local_fake_api(mood_run(fake_sessions(codes, rep(FALSE, 5))))
+
+	expect_no_warning(results <- formr_api_results("my-study", join = FALSE, verbose = FALSE))
+	expect_equal(results$diary$session, codes)
+})
+
+test_that("formr_api_results keeps test sessions on request", {
+	requests <- local_fake_api(mood_run())
+
+	results <- formr_api_results("my-study", join = FALSE,
+		remove_test_sessions = FALSE, verbose = FALSE)
+
+	expect_length(results$diary$session, 5)
+	expect_false("runs/my-study/sessions" %in% vapply(requests$log, `[[`, "", "endpoint"))
+})
+
+test_that("formr_api_results goes by the code, with a warning, if formr sends no flags", {
+	by_code <- c("real", "OwnTest")
+
+	local_fake_api(mood_run(function(query, body) stop("API Error (403): Insufficient permissions")))
+	expect_warning(results <- formr_api_results("my-study", join = FALSE, verbose = FALSE),
+		"Falling back to 'XXX' pattern matching")
+	expect_equal(results$diary$session, by_code)
+
+	local_fake_api(mood_run(list(list(session = "real", position = 10))))
+	expect_warning(results <- formr_api_results("my-study", join = FALSE, verbose = FALSE),
+		"Falling back to 'XXX' pattern matching")
+	expect_equal(results$diary$session, by_code)
+})
+
+test_that("the test sessions are read page by page", {
+	codes <- sprintf("code%02d", 1:7)
+	requests <- local_fake_api(list("runs/my-study/sessions" =
+		fake_sessions(codes, rep(c(TRUE, TRUE, FALSE), length.out = 7), max_limit = 2)))
+
+	found <- formr:::.fetch_test_session_codes("my-study", page_size = 2L)
+
+	expect_setequal(found, codes[c(1, 2, 4, 5, 7)])
+	expect_equal(vapply(requests$log, function(r) r$query$offset, 0), c(0, 2, 4))
+})
+
+test_that("formr_api_sessions has its columns when there are no sessions", {
+	local_fake_api(list("runs/my-study/sessions" = list()))
+
+	expect_message(sessions <- formr_api_sessions("my-study"), "No sessions found")
+	expect_equal(nrow(sessions), 0)
+	expect_identical(sessions$session, character(0))
+	expect_identical(sessions$testing, logical(0))
+})

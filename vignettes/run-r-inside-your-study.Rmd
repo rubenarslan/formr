@@ -190,7 +190,7 @@ It differs from `formr_api_results()` in important ways:
 
 | | `formr_api_results()` | `formr_api_fetch_results()` |
 |---|---|---|
-| Requests to the server | 3 (structure, sessions, results) | 1 |
+| Requests to the server | 3 (structure, test sessions, results) | 1 |
 | Removes test sessions | Yes (by default) | No |
 | Auto-reverses items | Yes | No |
 | Auto-computes scales | Yes | No |
@@ -202,12 +202,9 @@ request instead of three, and raw data without transformations is safer when
 you process it yourself.
 
 `formr_api_results()` drops test sessions because `remove_test_sessions =
-TRUE` by default. It drops every session marked as a test session and,
-in addition, every session whose code contains `"XXX"`. formr gives test
-sessions such codes, but participants you add with *New Named User* get them
-too, so they are dropped as well. If you use named users, set
-`remove_test_sessions = FALSE` and remove the test sessions that
-`formr_api_sessions()` lists instead (see §8).
+TRUE` by default: those that formr marks as tests (the `testing` column of
+`formr_api_sessions()`). With `formr_api_fetch_results()`, remove them
+yourself (see §8).
 
 **What comes back.** Name the survey and the items you need:
 

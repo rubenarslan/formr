@@ -24,12 +24,12 @@ rforms.org -- so portable run code can omit this argument.}
 
 \item{join}{Logical. If TRUE (default), joins all surveys into one wide dataframe.}
 
-\item{remove_test_sessions}{Logical. Filter out sessions marked as
-testing? This also drops every session whose code contains \code{"XXX"}.
-formr gives test sessions such codes, but participants created with
-\emph{New Named User} get them too and are dropped as well. To keep them,
-set this to \code{FALSE} and remove the test sessions that
-\code{\link[=formr_api_sessions]{formr_api_sessions()}} lists (see the examples).}
+\item{remove_test_sessions}{Logical. Remove the sessions that formr marks
+as tests (\code{testing} in \code{\link[=formr_api_sessions]{formr_api_sessions()}})? Only if formr doesn't
+say which ones those are (e.g. because your API credential lacks the
+\code{session:read} scope) are the sessions removed whose code contains
+\code{"XXX"}, with a warning. Test sessions have such codes, but so do the
+participants you added with \emph{New Named User}.}
 
 \item{verbose}{Logical. Print progress messages?}
 }
@@ -62,10 +62,5 @@ summary(results)   # what was filtered, reversed and scored
 
 # The intake survey only, as its own tibble
 intake <- formr_api_results("my-study", surveys = "intake", join = FALSE)$intake
-
-# Keep participants whose code contains "XXX"; drop test sessions by flag
-results <- formr_api_results("my-study", remove_test_sessions = FALSE)
-test <- formr_api_sessions("my-study", testing = TRUE, limit = 10000)
-results <- results[!results$session \%in\% test$session, ]
 }
 }

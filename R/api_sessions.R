@@ -62,7 +62,6 @@ formr_api_sessions <- function(run_name, session_codes = NULL, active = NULL, te
 	
 	if (length(res) == 0) {
 		if (verbose) message(sprintf("No sessions found for run '%s'.", run_name))
-		return(dplyr::tibble())
 	}
 	
 	return(.process_api_session_data(res))
@@ -208,6 +207,27 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 	invisible(results)
 }
 
+#' Fetch Every Page of a List (Internal Helper)
+#'
+#' The API returns at most 10,000 rows per request.
+#'
+#' @param fetch_page Function of `limit` and `offset` that returns a page as a
+#'   data frame.
+#' @param page_size Number of rows to ask for per page.
+#' @return The pages' rows in one tibble.
+#' @noRd
+.fetch_all_pages <- function(fetch_page, page_size = 10000L) {
+	pages <- list()
+	offset <- 0L
+	repeat {
+		page <- fetch_page(limit = page_size, offset = offset)
+		pages[[length(pages) + 1]] <- page
+		if (nrow(page) < page_size) break
+		offset <- offset + page_size
+	}
+	dplyr::bind_rows(pages)
+}
+
 #' Process Raw Session List (Internal Helper)
 #' 
 #' Converts a list of raw session objects (from JSON) into a tidy tibble.
@@ -217,7 +237,27 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 #' @return A tidy tibble
 #' @noRd
 .process_api_session_data <- function(session_list) {
-	if (length(session_list) == 0) return(dplyr::tibble())
+	if (length(session_list) == 0) {
+		# The columns of a list with sessions, so that e.g. `$session` is there
+		return(dplyr::tibble(
+			id                      = integer(0),
+			session                 = character(0),
+			run_id                  = integer(0),
+			user_id                 = integer(0),
+			position                = integer(0),
+			current_unit_session_id = integer(0),
+			created                 = as.POSIXct(character(0)),
+			last_access             = as.POSIXct(character(0)),
+			ended                   = as.POSIXct(character(0)),
+			deactivated             = logical(0),
+			no_email                = logical(0),
+			testing                 = logical(0),
+			unit_id                 = integer(0),
+			unit_type               = character(0),
+			unit_description        = character(0),
+			unit_session_id         = integer(0)
+		))
+	}
 	
 	session_list <- lapply(session_list, function(x) {
 		if (!is.null(x$current_unit) && is.list(x$current_unit)) {
