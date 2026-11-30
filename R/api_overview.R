@@ -30,6 +30,10 @@
 #' @param min_avg_visits_to_annotate Threshold above which a node's
 #'   label gets the "avg N visits" suffix. Default 1.1 -- slightly above
 #'   exactly-once so single-pass runs stay clean.
+#' @param limit Maximum number of unit sessions to read. By default all of
+#'   them, in pages of 10,000; for a very large study this can take longer
+#'   than a page's R code may run. With a limit, the diagram shows the
+#'   participants who started first, and its title says so.
 #' @return A plotly Sankey object, or `NULL` with a message when there
 #'   are no rows to plot. Returning `NULL` lets the caller's knitr chunk
 #'   gracefully display the message instead of erroring.
@@ -48,9 +52,11 @@
 formr_overview_sankey <- function(run_name = .formr$run_name,
                                   testing = FALSE,
                                   orientation = "v",
-                                  min_avg_visits_to_annotate = 1.1) {
+                                  min_avg_visits_to_annotate = 1.1,
+                                  limit = Inf) {
 
-	us <- formr_api_unit_sessions(run_name, testing = testing)
+	us <- .fetch_unit_sessions(run_name, testing = testing, limit = limit)
+	limited <- isTRUE(attr(us, "limited"))
 
 	if (nrow(us) == 0) {
 		message("No participants yet -- nothing to plot.")
@@ -99,22 +105,21 @@ formr_overview_sankey <- function(run_name = .formr$run_name,
 	# "loop back to p20" into a single node so the Sankey stays acyclic.
 	# The collapsed re-visits are surfaced via the visit-count annotation
 	# in node_labels above.
-	trajectory <- dplyr::slice_head(dplyr::group_by(steps, .data$session, .data$position), n = 1)
-	trajectory <- dplyr::ungroup(trajectory)
-	trajectory <- dplyr::arrange(trajectory, .data$session, .data$created, .data$unit_session_id)
+	# Ungrouped, on rows that are sorted by session: large studies have
+	# thousands of sessions, and dplyr works through groups one by one.
+	trajectory <- dplyr::distinct(steps, .data$session, .data$position, .keep_all = TRUE)
 	trajectory <- dplyr::left_join(trajectory, node_labels, by = "position")
-	trajectory <- dplyr::group_by(trajectory, .data$session)
 	trajectory <- dplyr::mutate(
 		trajectory,
-		next_label = dplyr::lead(.data$label),
+		is_last = !duplicated(.data$session, fromLast = TRUE),
+		next_label = dplyr::if_else(.data$is_last, NA_character_, dplyr::lead(.data$label)),
 		terminal = dplyr::case_when(
-			dplyr::row_number() != dplyr::n() ~ NA_character_,
+			!.data$is_last        ~ NA_character_,
 			!is.na(.data$ended)   ~ "Completed",
 			!is.na(.data$expired) ~ "Expired",
 			TRUE                  ~ sprintf("Active @ %s", .data$label)
 		)
 	)
-	trajectory <- dplyr::ungroup(trajectory)
 
 	step_edges <- dplyr::filter(trajectory, !is.na(.data$next_label),
 	                                       .data$label != .data$next_label)
@@ -142,6 +147,29 @@ formr_overview_sankey <- function(run_name = .formr$run_name,
 	)
 	plotly::layout(
 		plot,
-		title = sprintf("Participant flow (n = %d, each position counted once per participant)", n_real)
+		title = sprintf(
+			"Participant flow (n = %d%s, each position counted once per participant)",
+			n_real, if (limited) ", the first to start" else "")
 	)
+}
+
+#' Helper: Read a run's unit sessions, page by page
+#'
+#' Stops after `limit` rows; the attribute "limited" says whether there are
+#' more.
+#' @noRd
+.fetch_unit_sessions <- function(run_name, testing = NULL, limit = Inf, page_size = 10000L) {
+	us <- .fetch_all_pages(function(limit, offset) {
+		formr_api_unit_sessions(run_name, testing = testing, limit = limit,
+			offset = offset, verbose = FALSE)
+	}, page_size, limit + 1)
+
+	# Participants move on while the pages are read, and each new unit session
+	# pushes a row across a page's end, so that it comes twice
+	us <- dplyr::distinct(us, .data$unit_session_id, .data$position, .keep_all = TRUE)
+
+	limited <- nrow(us) > limit
+	if (limited) us <- us[seq_len(limit), ]
+	attr(us, "limited") <- limited
+	us
 }

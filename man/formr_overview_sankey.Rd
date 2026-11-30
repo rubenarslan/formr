@@ -8,7 +8,8 @@ formr_overview_sankey(
   run_name = .formr$run_name,
   testing = FALSE,
   orientation = "v",
-  min_avg_visits_to_annotate = 1.1
+  min_avg_visits_to_annotate = 1.1,
+  limit = Inf
 )
 }
 \arguments{
@@ -25,6 +26,11 @@ left-to-right.}
 \item{min_avg_visits_to_annotate}{Threshold above which a node's
 label gets the "avg N visits" suffix. Default 1.1 -- slightly above
 exactly-once so single-pass runs stay clean.}
+
+\item{limit}{Maximum number of unit sessions to read. By default all of
+them, in pages of 10,000; for a very large study this can take longer
+than a page's R code may run. With a limit, the diagram shows the
+participants who started first, and its title says so.}
 }
 \value{
 A plotly Sankey object, or \code{NULL} with a message when there

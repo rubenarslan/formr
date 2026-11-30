@@ -55,6 +55,12 @@
   old backup is the copy you keep. The item tables of all surveys are saved, and
   by `formr_api_pull_project()` too, whatever their module's type.
 
+* `formr_overview_sankey()` reads all of a study's unit sessions, page by page.
+  It read the first 1,000 of them, so as a study grew, the overview went on
+  showing its earliest participants only. The new argument `limit` is for very
+  large studies. `?formr_api_unit_sessions` says that one call returns the
+  earliest participants, at most 10,000 rows.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which
