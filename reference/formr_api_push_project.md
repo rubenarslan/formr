@@ -54,3 +54,20 @@ Invisibly `TRUE` when the watcher is launched as a background RStudio
 job; otherwise invisibly `NULL`. Called for its side effect of uploading
 the local project in `dir` to the server (optionally starting a
 file-watcher).
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+project <- file.path(tempdir(), "my-study")
+formr_api_pull_project("my-study", dir = project)
+
+# ... edit surveys/intake.xlsx or css/custom.css, then upload everything:
+formr_api_push_project("my-study", dir = project)
+
+# Or keep uploading each file as soon as you save it
+# (in RStudio this runs as a background job)
+formr_api_push_project("my-study", dir = project, watch = TRUE)
+} # }
+```

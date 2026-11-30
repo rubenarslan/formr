@@ -27,3 +27,17 @@ formr_api_survey_structure(survey_name, format = "json", file_path = NULL)
 
 In JSON mode (the default) a tibble of the survey's items; in `xlsx`
 mode invisibly the `file_path` written.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+items <- formr_api_survey_structure("intake")
+items[, c("type", "name", "label")]
+
+# Download the item table as an Excel file
+formr_api_survey_structure("intake", format = "xlsx",
+  file_path = file.path(tempdir(), "intake.xlsx"))
+} # }
+```

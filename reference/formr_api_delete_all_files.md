@@ -30,3 +30,12 @@ formr_api_delete_all_files(run_name, prompt = TRUE, verbose = TRUE)
 ## Value
 
 Invisibly `TRUE` on success; called to delete all files from the run.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+formr_api_delete_all_files("my-study")  # lists a few and asks first
+} # }
+```

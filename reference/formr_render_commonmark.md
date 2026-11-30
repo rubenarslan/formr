@@ -1,6 +1,11 @@
-# render inline text for formr
+# Knit R Markdown text and render it to HTML with CommonMark
 
-Render text
+Runs the R code in `text` with
+[`knitr::knit()`](https://rdrr.io/pkg/knitr/man/knit.html) and converts
+the result to HTML with
+[`commonmark::markdown_html()`](https://docs.ropensci.org/commonmark/reference/commonmark.html)
+(hard line breaks, autolinks, strikethrough, tables and smart
+punctuation) instead of pandoc.
 
 ## Usage
 

@@ -1,6 +1,8 @@
-# knit rmarkdown to markdown for formr
+# Knit R Markdown text to Markdown
 
-Render text
+Runs the R chunks and inline R code in `text` with
+[`knitr::knit()`](https://rdrr.io/pkg/knitr/man/knit.html) and returns
+the resulting Markdown, without converting it to HTML.
 
 ## Usage
 

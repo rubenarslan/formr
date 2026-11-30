@@ -24,3 +24,16 @@ formr_api_create_run(name, verbose = TRUE)
 
 Invisibly returns a data frame containing the `name` and `link` of the
 created runs.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+formr_api_create_run("my-study")
+
+# Several runs at once; the result holds each run's public link
+new_runs <- formr_api_create_run(c("my-study-pilot", "my-study-main"))
+new_runs$link
+} # }
+```

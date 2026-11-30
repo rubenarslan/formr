@@ -23,3 +23,13 @@ formr_api_files(run_name, verbose = TRUE)
 ## Value
 
 A data.frame containing: id, name, path, url, created, modified.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+files <- formr_api_files("my-study")
+files[, c("name", "url")]   # use the url to show a file in your study
+} # }
+```

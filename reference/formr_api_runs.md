@@ -14,3 +14,13 @@ formr_api_runs()
 A data.frame containing run details: id, name, title, public (bool),
 cron_active (bool), locked (bool), created (POSIXct), modified
 (POSIXct).
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+runs <- formr_api_runs()
+runs[, c("name", "title", "modified")]
+} # }
+```

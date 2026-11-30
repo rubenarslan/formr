@@ -21,3 +21,14 @@ formr_api_logout(verbose = TRUE)
 Invisibly `TRUE` on success (or `FALSE` if there was no active session);
 called to revoke the access token on the server and clear the local
 session.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+formr_api_authenticate(host = "https://api.rforms.org", account = "my-study")
+runs <- formr_api_runs()
+formr_api_logout()
+} # }
+```

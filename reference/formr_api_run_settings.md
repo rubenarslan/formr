@@ -32,3 +32,17 @@ formr_api_run_settings(run_name, settings = NULL, verbose = TRUE)
   requested runs.
 
 - If `settings` is provided: Invisibly returns TRUE on success.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+settings <- formr_api_run_settings("my-study")
+settings$title
+
+# Change settings by passing a named list
+formr_api_run_settings("my-study",
+  settings = list(title = "Daily diary study", cron_active = TRUE))
+} # }
+```

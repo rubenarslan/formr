@@ -30,3 +30,16 @@ formr_api_delete_run(run_name, prompt = TRUE, verbose = TRUE)
 
 Invisibly `TRUE` (single run) or a named logical vector (multiple runs)
 indicating per-run success; `FALSE` if the user declines the prompt.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+# Asks for confirmation, then deletes the run and all its data
+formr_api_delete_run("my-study-pilot")
+
+# In a script, without the prompt
+formr_api_delete_run("my-study-pilot", prompt = FALSE)
+} # }
+```

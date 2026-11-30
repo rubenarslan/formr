@@ -30,3 +30,13 @@ formr_api_delete_survey(survey_name, prompt = TRUE, verbose = TRUE)
 ## Value
 
 Invisibly `TRUE` on success; `FALSE` if the user declines the prompt.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+formr_api_delete_survey("diary")                  # asks first
+formr_api_delete_survey("diary", prompt = FALSE)  # in a script
+} # }
+```

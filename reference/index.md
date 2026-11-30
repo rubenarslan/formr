@@ -163,25 +163,25 @@ Generate feedback plots and text for participants
 Helpers for rendering RMarkdown within formr
 
 - [`formr_render()`](https://rubenarslan.github.io/formr/reference/formr_render.md)
-  : render text for formr
+  : Render R Markdown text to an HTML file for formr
 - [`formr_render_commonmark()`](https://rubenarslan.github.io/formr/reference/formr_render_commonmark.md)
-  : render inline text for formr
+  : Knit R Markdown text and render it to HTML with CommonMark
 - [`formr_inline_render()`](https://rubenarslan.github.io/formr/reference/formr_inline_render.md)
-  : render inline text for formr
+  : Render R Markdown text to an HTML fragment for formr
 - [`formr_knit()`](https://rubenarslan.github.io/formr/reference/formr_knit.md)
-  : knit rmarkdown to markdown for formr
+  : Knit R Markdown text to Markdown
 - [`asis_knit_child()`](https://rubenarslan.github.io/formr/reference/asis_knit_child.md)
   : knit_child as is
 - [`knit_prefixed()`](https://rubenarslan.github.io/formr/reference/knit_prefixed.md)
   : knit prefixed
 - [`markdown_custom_options()`](https://rubenarslan.github.io/formr/reference/markdown_custom_options.md)
-  : custom markdown options for rmarkdown's pandoc
+  : HTML output format with your own pandoc markdown extensions
 - [`markdown_github()`](https://rubenarslan.github.io/formr/reference/markdown_github.md)
-  : github_markdown for rmarkdown
+  : HTML output format for GitHub-flavoured markdown
 - [`markdown_hard_line_breaks()`](https://rubenarslan.github.io/formr/reference/markdown_hard_line_breaks.md)
-  : hard line breaks
+  : HTML output format in which every line break is kept
 - [`render_text()`](https://rubenarslan.github.io/formr/reference/render_text.md)
-  : render text
+  : Render R Markdown text and return the output as a string
 - [`word_document()`](https://rubenarslan.github.io/formr/reference/word_document.md)
   : word_document from rmarkdown, but has an added option not to break
   on error

@@ -1,6 +1,9 @@
-# render text for formr
+# Render R Markdown text to an HTML file for formr
 
-Render text
+Writes `text` to `knit.Rmd` in `dir`, renders it with
+[`markdown_hard_line_breaks()`](https://rubenarslan.github.io/formr/reference/markdown_hard_line_breaks.md)
+to a complete HTML page and returns the path of that page. formr uses it
+to show feedback pages in an iframe.
 
 ## Usage
 

@@ -28,3 +28,15 @@ formr_api_upload_file(run_name, path, verbose = TRUE)
 ## Value
 
 Invisibly returns a list of server responses.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+formr_api_upload_file("my-study", "stimuli/face_01.png")
+
+# Every file in a local folder
+formr_api_upload_file("my-study", "stimuli")
+} # }
+```

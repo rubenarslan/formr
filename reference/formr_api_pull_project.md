@@ -40,3 +40,14 @@ Invisibly `NULL` on success (or `FALSE` if the user declines the
 overwrite prompt); called for its side effect of scaffolding `dir` and
 writing the run's structure, settings, surveys and files from the
 server.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+project <- file.path(tempdir(), "my-study")
+formr_api_pull_project("my-study", dir = project)
+list.files(project, recursive = TRUE)  # run_structure.json, surveys/intake.xlsx, ...
+} # }
+```

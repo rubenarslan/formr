@@ -1,6 +1,10 @@
-# render inline text for formr
+# Render R Markdown text to an HTML fragment for formr
 
-Render text
+Knits and renders `text` with
+[`markdown_hard_line_breaks()`](https://rubenarslan.github.io/formr/reference/markdown_hard_line_breaks.md)
+to an HTML fragment (no `<html>` or `<head>`, no section divs) and
+returns it as a string. formr uses it for dynamic text inserted into its
+own pages, such as item labels and email bodies.
 
 ## Usage
 

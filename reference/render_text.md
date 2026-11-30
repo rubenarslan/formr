@@ -1,6 +1,10 @@
-# render text
+# Render R Markdown text and return the output as a string
 
-Render text
+Writes `text` to a temporary `.Rmd` file, renders it with
+[`rmarkdown::render()`](https://pkgs.rstudio.com/rmarkdown/reference/render.html)
+and returns the contents of the rendered file. Without an
+`output_format` (here or in the text's YAML header) that is a complete
+HTML document.
 
 ## Usage
 
@@ -21,4 +25,5 @@ render_text(text, ...)
 
 ## Value
 
-A length-1 character string of rendered HTML.
+A length-1 character string with the contents of the rendered file (by
+default HTML).

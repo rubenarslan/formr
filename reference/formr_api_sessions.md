@@ -38,7 +38,8 @@ formr_api_sessions(
 
 - limit:
 
-  Pagination limit (default 1000).
+  Pagination limit (default 1000). The server returns at most 10,000
+  sessions per request, newest first.
 
 - offset:
 
@@ -52,3 +53,19 @@ formr_api_sessions(
 ## Value
 
 A combined tibble of session states and details.
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+sessions <- formr_api_sessions("my-study")
+
+# Real participants who have not finished yet, and where they are
+ongoing <- formr_api_sessions("my-study", active = TRUE, testing = FALSE)
+table(ongoing$position)
+
+# Details for particular participants
+formr_api_sessions("my-study", session_codes = ongoing$session[1:2])
+} # }
+```

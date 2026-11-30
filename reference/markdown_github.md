@@ -1,4 +1,4 @@
-# github_markdown for rmarkdown
+# HTML output format for GitHub-flavoured markdown
 
 Custom template with github-flavoured markdown based on the standard
 [`rmarkdown::html_document()`](https://pkgs.rstudio.com/rmarkdown/reference/html_document.html).
