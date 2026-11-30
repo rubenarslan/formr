@@ -113,8 +113,8 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #'   testing? This also drops every session whose code contains `"XXX"`.
 #'   formr gives test sessions such codes, but participants created with
 #'   *New Named User* get them too and are dropped as well. To keep them,
-#'   set this to `FALSE` and filter on the `testing` column of
-#'   [formr_api_sessions()] instead.
+#'   set this to `FALSE` and remove the test sessions that
+#'   [formr_api_sessions()] lists (see the examples).
 #' @param verbose Logical. Print progress messages?
 #'
 #' @details Joining works as in [formr_api_fetch_results()]: when more than
@@ -125,6 +125,11 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #' @return With `join = TRUE`, a processed tibble with class `formr_results`.
 #'   With `join = FALSE`, a named list of processed tibbles, one per survey
 #'   (plus `shuffles` when the run has Shuffle assignments).
+#'
+#'   Either way, when only one table comes back and it can't be matched to
+#'   one survey in the run (the survey is placed in the run twice, or
+#'   `item_names` asks for half of its items or fewer), you get that table
+#'   unprocessed, test sessions included, with a warning.
 #' @export
 #' @examples
 #' \dontrun{
@@ -137,8 +142,8 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #'
 #' # Keep participants whose code contains "XXX"; drop test sessions by flag
 #' results <- formr_api_results("my-study", remove_test_sessions = FALSE)
-#' real <- formr_api_sessions("my-study", testing = FALSE, limit = 10000)
-#' results <- results[results$session %in% real$session, ]
+#' test <- formr_api_sessions("my-study", testing = TRUE, limit = 10000)
+#' results <- results[!results$session %in% test$session, ]
 #' }
 formr_api_results <- function(run_name = .formr$run_name,
 															...,

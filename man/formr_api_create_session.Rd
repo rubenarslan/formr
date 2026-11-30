@@ -36,7 +36,7 @@ res <- formr_api_create_session("my-study", testing = TRUE)
 res$sessions
 
 # Sessions with codes of your own. They must match the instance's pattern
-# for session codes (by default: 64 letters, digits, +, -, _ or ~).
+# for session codes (by default: 64 letters, digits, -, _ or ~).
 codes <- replicate(3, paste(sample(c(letters, LETTERS, 0:9), 64,
   replace = TRUE), collapse = ""))
 formr_api_create_session("my-study", codes = codes)

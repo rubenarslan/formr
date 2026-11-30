@@ -206,9 +206,9 @@ you process it yourself.
 TRUE` by default. It drops every session marked as a test session and,
 in addition, every session whose code contains `"XXX"`. formr gives test
 sessions such codes, but participants you add with *New Named User* get them
-too, so they are dropped as well (this has been reported as a bug). If you use
-named users, set `remove_test_sessions = FALSE` and filter by the `testing`
-column of `formr_api_sessions()` instead (see §8).
+too, so they are dropped as well. If you use named users, set
+`remove_test_sessions = FALSE` and remove the test sessions that
+`formr_api_sessions()` lists instead (see §8).
 
 **What comes back.** Name the survey and the items you need:
 
@@ -230,9 +230,10 @@ Shuffle assignments. What you get in R depends on how many tables arrive:
 - With `join = TRUE`, one tibble joined by `session`. Whenever more than one
   table came back, including the Shuffle table, **every** column except
   `session` gets the survey's name as a suffix: `engagement` becomes
-  `engagement_burnout` and `created` becomes `created_burnout`. In a study
-  with more than one survey or with a Shuffle, `scores$engagement` is then
-  `NULL`.
+  `engagement_burnout` and `created` becomes `created_burnout`. If you name
+  one survey, as above, this happens once anyone has passed a Shuffle; if you
+  name none, as soon as the run has a second survey. `scores$engagement` is
+  then `NULL`.
 
 Each survey table has a row for each time a participant was given that
 survey (a diary filled out 14 times gives 14 rows with the same `session`),
@@ -553,12 +554,12 @@ result
 ```
 
 **Leave out test sessions.** `formr_api_fetch_results()` returns test
-sessions too. To count only real participants, ask for their codes (one more
-request):
+sessions too. To count only real participants, ask for the codes of the test
+sessions (one more request) and remove them:
 
 ```{r, eval = FALSE}
-real <- formr_api_sessions(.formr$run_name, testing = FALSE, limit = 10000)
-quiz <- quiz[quiz$session %in% real$session, ]
+test <- formr_api_sessions(.formr$run_name, testing = TRUE, limit = 10000)
+quiz <- quiz[!quiz$session %in% test$session, ]
 ```
 
 **Use `surveys` and `item_names`.** Always specify the survey and the exact

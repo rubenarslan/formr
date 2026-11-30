@@ -28,8 +28,8 @@ rforms.org -- so portable run code can omit this argument.}
 testing? This also drops every session whose code contains \code{"XXX"}.
 formr gives test sessions such codes, but participants created with
 \emph{New Named User} get them too and are dropped as well. To keep them,
-set this to \code{FALSE} and filter on the \code{testing} column of
-\code{\link[=formr_api_sessions]{formr_api_sessions()}} instead.}
+set this to \code{FALSE} and remove the test sessions that
+\code{\link[=formr_api_sessions]{formr_api_sessions()}} lists (see the examples).}
 
 \item{verbose}{Logical. Print progress messages?}
 }
@@ -37,6 +37,11 @@ set this to \code{FALSE} and filter on the \code{testing} column of
 With \code{join = TRUE}, a processed tibble with class \code{formr_results}.
 With \code{join = FALSE}, a named list of processed tibbles, one per survey
 (plus \code{shuffles} when the run has Shuffle assignments).
+
+Either way, when only one table comes back and it can't be matched to
+one survey in the run (the survey is placed in the run twice, or
+\code{item_names} asks for half of its items or fewer), you get that table
+unprocessed, test sessions included, with a warning.
 }
 \description{
 This is the main function for scientists. It fetches data from the API,
@@ -60,7 +65,7 @@ intake <- formr_api_results("my-study", surveys = "intake", join = FALSE)$intake
 
 # Keep participants whose code contains "XXX"; drop test sessions by flag
 results <- formr_api_results("my-study", remove_test_sessions = FALSE)
-real <- formr_api_sessions("my-study", testing = FALSE, limit = 10000)
-results <- results[results$session \%in\% real$session, ]
+test <- formr_api_sessions("my-study", testing = TRUE, limit = 10000)
+results <- results[!results$session \%in\% test$session, ]
 }
 }

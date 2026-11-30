@@ -88,7 +88,7 @@ formr_api_sessions <- function(run_name, session_codes = NULL, active = NULL, te
 #' res$sessions
 #'
 #' # Sessions with codes of your own. They must match the instance's pattern
-#' # for session codes (by default: 64 letters, digits, +, -, _ or ~).
+#' # for session codes (by default: 64 letters, digits, -, _ or ~).
 #' codes <- replicate(3, paste(sample(c(letters, LETTERS, 0:9), 64,
 #'   replace = TRUE), collapse = ""))
 #' formr_api_create_session("my-study", codes = codes)
@@ -296,9 +296,11 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 #' @examples
 #' \dontrun{
 #' # Not run: needs a live formr server and an authenticated session.
-#' history <- formr_api_unit_sessions("my-study", testing = FALSE)
+#' # One call returns at most 10,000 unit sessions, those of the participants
+#' # who started first; get the rest with `offset`
+#' history <- formr_api_unit_sessions("my-study", testing = FALSE, limit = 10000)
 #'
-#' # How many participants reached each position
+#' # How many of these participants reached each position
 #' tapply(history$session, history$position, function(s) length(unique(s)))
 #'
 #' # Only what started in the last seven days

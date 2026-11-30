@@ -57,9 +57,11 @@ run flow.
 \examples{
 \dontrun{
 # Not run: needs a live formr server and an authenticated session.
-history <- formr_api_unit_sessions("my-study", testing = FALSE)
+# One call returns at most 10,000 unit sessions, those of the participants
+# who started first; get the rest with `offset`
+history <- formr_api_unit_sessions("my-study", testing = FALSE, limit = 10000)
 
-# How many participants reached each position
+# How many of these participants reached each position
 tapply(history$session, history$position, function(s) length(unique(s)))
 
 # Only what started in the last seven days
