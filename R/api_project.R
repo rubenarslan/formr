@@ -440,9 +440,9 @@ sync_run_settings <- function(run_name, dir, verbose = TRUE) {
 	count <- 0
 	
 	for (unit in struct$units) {
-		if (identical(unit$type, "Survey")) {
+		if (is.list(unit$survey_data)) {
 			survey_name <- NULL
-			if (is.list(unit$survey_data) && !is.null(unit$survey_data$name)) {
+			if (!is.null(unit$survey_data$name)) {
 				survey_name <- unit$survey_data$name
 			}
 

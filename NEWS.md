@@ -45,6 +45,16 @@
   placed in the run twice. Every module for which formr sends a survey's items
   now counts as a survey, whatever its type.
 
+* `formr_api_backup_run()` saves the results complete and unprocessed. Until now
+  it saved what `formr_api_results()` makes of them with its defaults, which left
+  out test sessions and every participant with `XXX` in their code, multiplied
+  the rows of two surveys that are each filled out repeatedly, and kept only the
+  items' columns. `results.rds` is now a list with one table per survey, and the
+  new `results.json` holds the answers as the server sends them (`007` stays
+  `007`). Make a new backup of studies whose data are still on the server if an
+  old backup is the copy you keep. The item tables of all surveys are saved, and
+  by `formr_api_pull_project()` too, whatever their module's type.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which

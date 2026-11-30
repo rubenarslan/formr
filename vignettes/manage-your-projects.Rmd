@@ -70,7 +70,7 @@ Before making major changes, it is good practice to create a full backup of your
 formr_api_backup_run("my-study-name", dir = tempdir())
 ```
 
-This creates a self-contained archive of your study state at that moment.
+This creates a self-contained archive of your study state at that moment. The results are complete and unprocessed, test sessions included: `results.json` holds them as the server sends them, `results.rds` as a list with one table per survey.
 
 ## The Local Development Workflow
 
