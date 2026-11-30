@@ -32,6 +32,8 @@ These three are set only when the code contains a call to
 \item \code{.formr$nr_of_participants} -- the number of sessions in the run:
 everyone who has opened the study, including test sessions, people who
 left early and the current participant.
+\item \code{.formr$login_code} -- the participant's login code (see
+\code{\link[=login_code]{login_code()}}). Set only when the code contains \code{.formr$login_code}.
 \item \code{.formr$last_action_time} / \code{.formr$last_action_date} -- timestamps
 used by \code{\link[=time_passed]{time_passed()}} and the other shorthands.
 }

@@ -167,6 +167,7 @@ reference:
     - '`time_passed`'
     - '`next_day`'
     - '`in_time_window`'
+    - '`login_code`'
     - '`%contains%`'
     - '`%contains_word%`'
     - '`%begins_with%`'

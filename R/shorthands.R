@@ -211,6 +211,8 @@ escapeRegex = function(string)
 #' * `.formr$nr_of_participants` -- the number of sessions in the run:
 #'   everyone who has opened the study, including test sessions, people who
 #'   left early and the current participant.
+#' * `.formr$login_code` -- the participant's login code (see
+#'   [login_code()]). Set only when the code contains `.formr$login_code`.
 #' * `.formr$last_action_time` / `.formr$last_action_date` -- timestamps
 #'   used by [time_passed()] and the other shorthands.
 #'
@@ -230,6 +232,49 @@ escapeRegex = function(string)
 .formr <- new.env()
 .formr$last_action_time <- NULL
 .formr$last_action_date <- NULL
+
+#' Gives the participant's login code, or its last characters
+#'
+#' Use the last characters of the code, say 10, to connect a participant's data
+#' with those of somebody else, such as a peer who rates them in another study.
+#' The peer gets that part of the code in their link, and their study stores it;
+#' you then merge by it. Ten characters are enough to tell participants apart,
+#' but don't let the peer log in as the participant: the whole code does, so
+#' don't give it to anybody but the participant.
+#'
+#' The part is taken from the end because the codes of test sessions and of the
+#' participants you added with *New Named User* start with a name.
+#'
+#' formr passes the login code only to code that contains `.formr$login_code`.
+#' If `login_code()` stops with "No login code available" inside your study, add
+#' that in a comment: `login_code(10) # .formr$login_code`.
+#'
+#' @param substring_length how many characters to give, counted from the end of
+#'   the code. Defaults to `Inf`, the whole code.
+#' @return A length-1 character string. Outside a formr study there is no login
+#'   code, and the function stops with an error.
+#' @export
+#' @examples
+#' \dontrun{
+#' # Not run: works only inside a formr study, e.g. in an email's text.
+#' # A link for a peer, whose study stores what comes after ?target=
+#' paste0("https://peers.example.org/?target=", login_code(10)) # .formr$login_code
+#' }
+#'
+#' # In your data, the same part of each participant's code
+#' session <- c("ZmFrZS1leGFtcGxlLWNvZGUtMQ", "QW5vdGhlci1mYWtlLWNvZGUtMg")
+#' substr(session, nchar(session) - 9, nchar(session))
+login_code = function(substring_length = Inf) {
+  stopifnot(is.numeric(substring_length), length(substring_length) == 1, 
+    !is.na(substring_length), substring_length >= 1)
+  code = .formr$login_code
+  if (is.null(code)) {
+    stop("No login code available. login_code() works only inside a formr study, ", 
+      "and only if the code there also contains .formr$login_code, e.g. in a comment.")
+  }
+  n = nchar(code)
+  substr(code, max(1, n - substring_length + 1), n)
+}
 
 #' checks how much time has passed relative to the user's last action
 #'
