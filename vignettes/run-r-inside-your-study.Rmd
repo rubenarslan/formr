@@ -58,8 +58,8 @@ API calls work in the R code that formr runs for a participant: an item's
 `value` (e.g. a calculate item) or `showif`, a Skip Forward or Skip Backward
 condition, a Pause's *relative to*, item and choice labels, the feedback text
 of a Stop point or Page, an email body, and the run's overview script. They
-do **not** work in email subjects or push notification titles, which formr
-renders as plain text (see §3). Three of these places are shown below.
+do **not** work in email subjects or push notifications, which formr renders
+as plain text (see §3). Three of these places are shown below.
 
 ### A. Calculate Items
 
@@ -136,19 +136,26 @@ formr_api_authenticate()
 ```
 
 Before formr sends a piece of R code to OpenCPU, it looks for a call to
-`formr_api_authenticate(` in that code. If it finds one, it creates a
-temporary token for the study owner's account and sets
-`.formr$access_token`, `.formr$host` and `.formr$run_name`, which
-`formr_api_authenticate()` picks up when called without arguments.
+`formr_api_authenticate(` in that code. If it finds one, and the study
+owner's account has API access (admin level 2), it creates a temporary token
+for that account and sets `.formr$access_token`, `.formr$host` and
+`.formr$run_name`, which `formr_api_authenticate()` picks up when called
+without arguments.
 
+- **The study owner needs API access.** Without it, formr creates no token,
+  and R stops with "No credentials found. Use formr_store_keys() or provide
+  arguments." Storing keys doesn't help there: ask the administrators of your
+  formr instance to give the owner's account API access.
 - **Write the call in the code that uses the data.** formr only looks at the
   code of the item, condition or text itself. If `formr_api_authenticate()`
   appears only inside a function defined in the study's R Functions, no
   token is created and the call fails. Functions from R Functions can still
   use the API, as long as the code that calls them also calls
   `formr_api_authenticate()`.
-- **Not in email subjects or push notification titles.** These are rendered
-  as plain text without a token. Put API code in the email body instead.
+- **Not in email subjects or push notifications.** A subject, and a push
+  notification's title and message, are rendered as plain text without a
+  token. Put API code in the email body, or compute the value in a calculate
+  item beforehand.
 - **What the token can do.** It works for the current run only, with the
   scopes `user:read`, `session:read`, `session:write`, `run:read` and
   `data:read`: your code can read the run's structure, sessions and results,
