@@ -67,7 +67,6 @@ A calculate item evaluates the R code in its `value` column and stores the
 result with the participant's answers, where showifs, labels, conditions and
 later modules can use it. If the code depends on answers from the same
 survey, put the calculate item in the last row, after the last submit button.
-Calculate items exist only in classic surveys, not in v2 forms.
 
 ```{r, eval = FALSE}
 # Inside a calculate item's "value" field:

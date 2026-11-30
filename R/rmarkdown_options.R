@@ -143,9 +143,7 @@ formr_inline_render = function(text, self_contained = TRUE, dir = NULL, ...) {
 #'
 #'
 #' Runs the R chunks and inline R code in `text` with [knitr::knit()] and
-#' returns the resulting Markdown, without converting it to HTML. formr
-#' uses it for dynamic labels in its v2 forms and turns the Markdown into
-#' HTML itself.
+#' returns the resulting Markdown, without converting it to HTML.
 #'
 #' @param text rmarkdown that will be knit
 #' 

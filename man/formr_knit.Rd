@@ -14,7 +14,5 @@ A length-1 character string of knitted markdown.
 }
 \description{
 Runs the R chunks and inline R code in \code{text} with \code{\link[knitr:knit]{knitr::knit()}} and
-returns the resulting Markdown, without converting it to HTML. formr
-uses it for dynamic labels in its v2 forms and turns the Markdown into
-HTML itself.
+returns the resulting Markdown, without converting it to HTML.
 }
