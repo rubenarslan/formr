@@ -84,3 +84,50 @@ test_that("formr_api_recognise leaves number/range items numeric", {
 	expect_type(out$slider, "double")
 	expect_equal(as.vector(out$age), c(25, 40))
 })
+
+# PHP's json_encode() writes choices named 0, 1, 2, ... as an array, so they
+# arrive without names.
+stress_items <- function(choices) {
+	items <- sprintf('{"type": "mc", "name": "%s", "label": "%s", "choices": %s}',
+		c("stress1", "stress2R", "stress3"), c("Tense", "Calm", "Nervous"), choices)
+	structure <- sprintf(
+		'{"units": [{"type": "Survey", "survey_data": {"name": "stress", "items": [%s]}}]}',
+		paste(items, collapse = ", "))
+	formr:::.extract_items_for_survey(
+		jsonlite::fromJSON(structure, simplifyVector = FALSE), "stress")
+}
+
+score_stress <- function(item_list, results) {
+	results <- formr_api_reverse(formr_api_recognise(item_list, results), item_list)
+	formr_api_aggregate(results, item_list)
+}
+
+test_that("choices coded 0, 1, 2, ... are labelled, reversed and scored", {
+	item_list <- stress_items('["never", "rarely", "sometimes", "often", "always"]')
+	results <- data.frame(session = c("a", "b"),
+		stress1 = c(0, 4), stress2R = c(4, 0), stress3 = c(4, 0))
+
+	expect_no_warning(out <- score_stress(item_list, results))
+
+	expect_equal(attr(out$stress1, "labels"),
+		c(never = 0, rarely = 1, sometimes = 2, often = 3, always = 4))
+	expect_equal(attr(out$stress1, "label"), "Tense")
+	expect_equal(as.numeric(out$stress2R), c(0, 4))
+	# the labels move with the values: 4 was "always", now 0 is
+	expect_equal(as.character(haven::as_factor(out$stress2R)), c("always", "never"))
+	expect_equal(as.numeric(out$stress), c(4 / 3, 8 / 3))
+})
+
+test_that("choices coded 1, 2, 3, ... are labelled, reversed and scored as before", {
+	item_list <- stress_items(
+		'{"1": "never", "2": "rarely", "3": "sometimes", "4": "often", "5": "always"}')
+	results <- data.frame(session = c("a", "b"),
+		stress1 = c(1, 5), stress2R = c(5, 1), stress3 = c(5, 1))
+
+	expect_no_warning(out <- score_stress(item_list, results))
+
+	expect_equal(attr(out$stress1, "labels"),
+		c(never = 1, rarely = 2, sometimes = 3, often = 4, always = 5))
+	expect_equal(as.numeric(out$stress2R), c(1, 5))
+	expect_equal(as.numeric(out$stress), c(7 / 3, 11 / 3))
+})

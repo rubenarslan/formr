@@ -340,7 +340,7 @@ formr_api_recognise <- function(item_list, results) {
 		
 		# Choice Handling (Labelled/Factor)
 		if ("choices" %in% names(item_row) && !is.null(item_row$choices[[1]])) {
-			choices <- item_row$choices[[1]]
+			choices <- .name_choices(item_row$choices[[1]])
 			
 			# Prune NULLs
 			if (is.list(choices)) {
@@ -447,6 +447,7 @@ formr_api_reverse <- function(results, item_list) {
 		
 		choices <- if(is.list(meta$choices)) meta$choices[[1]] else meta$choices
 		if(is.null(choices)) next 
+		choices <- .name_choices(choices)
 		
 		# Robust Bounds Detection
 		meta_vals <- suppressWarnings(as.numeric(unlist(choices)))
@@ -579,6 +580,19 @@ formr_api_aggregate <- function(results, item_list, min_items = 2) {
 		results <- .log_action(results, "Scale", sprintf("Computed %d scales (means)", scales_created))
 	}
 	results
+}
+
+#' Helper: Restore the names of choices sent as a JSON array
+#'
+#' formr sends an item's choices as a JSON object, `{"1": "never", ...}`. When
+#' the choices' names are 0, 1, 2, ... in this order, PHP's `json_encode()`
+#' writes an array instead, so they arrive here without names.
+#' @noRd
+.name_choices <- function(choices) {
+	if (length(choices) > 0 && is.null(names(choices))) {
+		names(choices) <- as.character(seq_along(choices) - 1L)
+	}
+	choices
 }
 
 #' Helper: Coerce to numeric only when lossless
