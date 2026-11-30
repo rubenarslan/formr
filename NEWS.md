@@ -61,6 +61,11 @@
   large studies. `?formr_api_unit_sessions` says that one call returns the
   earliest participants, at most 10,000 rows.
 
+* `formr_api_session_action()` gets an argument `testing`, which the action
+  `"toggle_testing"` now requires: `TRUE` makes sessions test sessions, `FALSE`
+  real ones. Until now the action made every session a real one, test sessions
+  included.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which

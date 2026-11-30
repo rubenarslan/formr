@@ -140,6 +140,8 @@ formr_api_create_session <- function(run_name, codes = NULL, testing = FALSE, ve
 #' @param action One of: "end_external", "toggle_testing", "move_to_position", "execute", "advance".
 #' @param position Required only if action is "move_to_position".
 #' @param verbose Logical. If TRUE (default), reports progress via [message()].
+#' @param testing Required only if action is "toggle_testing": `TRUE` makes the
+#'   sessions test sessions, `FALSE` makes them real ones.
 #' @return A logical vector indicating success for each session.
 #' @export
 #' @examples
@@ -155,8 +157,12 @@ formr_api_create_session <- function(run_name, codes = NULL, testing = FALSE, ve
 #' # Or end their current module and let them move on through the run
 #' formr_api_session_action("my-study", session_codes = waiting,
 #'   action = "advance")
+#'
+#' # Mark a session as a test session
+#' formr_api_session_action("my-study", session_codes = waiting[1],
+#'   action = "toggle_testing", testing = TRUE)
 #' }
-formr_api_session_action <- function(run_name, session_codes, action, position = NULL, verbose = TRUE) {
+formr_api_session_action <- function(run_name, session_codes, action, position = NULL, verbose = TRUE, testing = NULL) {
 	
 	# 1. Validation
 	valid_actions <- c("end_external", "toggle_testing", "move_to_position", "execute", "advance")
@@ -168,11 +174,16 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 		stop("Argument 'position' is required for action 'move_to_position'.")
 	}
 	
+	if (action == "toggle_testing" && !isTRUE(testing) && !isFALSE(testing)) {
+		stop("Argument 'testing' is required for action 'toggle_testing': TRUE for test sessions, FALSE for real ones.")
+	}
+	
 	# 2. Define single-action helper
 	perform_one <- function(code) {
 		tryCatch({
 			body <- list(action = action)
 			if (!is.null(position)) body$position <- position
+			if (action == "toggle_testing") body$testing <- if (testing) 1 else 0
 			
 			# Source: ApiHelperV1.php performSessionAction
 			formr_api_request(
