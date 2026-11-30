@@ -386,7 +386,7 @@ formr_api_recognise <- function(item_list, results) {
 		} 
 		# Explicit Types for non-choice items
 		else if (type %in% c("date", "datetime")) {
-			results[[name]] <- tryCatch(as.POSIXct(results[[name]]), error = function(e) results[[name]])
+			results[[name]] <- tryCatch(.as_datetime(results[[name]]), error = function(e) results[[name]])
 		} else if (type == "calculate") {
 			# `calculate` items can hold arbitrary text (e.g. a CSV blob read
 			# from a file that merely starts with a number). They are NEVER
@@ -593,6 +593,21 @@ formr_api_aggregate <- function(results, item_list, min_items = 2) {
 		names(choices) <- as.character(seq_along(choices) - 1L)
 	}
 	choices
+}
+
+#' Helper: Read date-times written with a space or, as in ISO 8601, with a T
+#'
+#' None of `as.POSIXct()`'s default formats has a T, so it reads
+#' "2024-05-01T23:45" as midnight, and so does every other value of the column.
+#' @noRd
+.as_datetime <- function(x) {
+	if (is.character(x)) {
+		x <- sub("T", " ", x, fixed = TRUE)
+		# as.POSIXct() uses one format for all values: give them all seconds,
+		# else it drops those of the values that have them
+		x <- sub("^(.{10} [0-9]{2}:[0-9]{2})$", "\\1:00", x)
+	}
+	as.POSIXct(x)
 }
 
 #' Helper: Coerce to numeric only when lossless

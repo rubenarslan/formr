@@ -249,3 +249,15 @@ test_that("formr_items works with example data", {
 
 # Reset formr_last_host to default after all tests
 formr_last_host("https://rforms.org") 
+
+test_that("formr_recognise keeps the time of datetimes written with a T", {
+	item_list <- list(bedtime = list(name = "bedtime", type = "datetime", label = "Bed time"))
+	results <- data.frame(session = c("a", "b", "c", "d"),
+		bedtime = c("2024-05-01T23:45", "2024-05-02 22:30:15", NA, "2024-05-03T21:05"))
+
+	out <- formr_recognise(item_list = item_list, results = results)
+
+	expect_s3_class(out$bedtime, "POSIXct")
+	expect_equal(format(out$bedtime, "%Y-%m-%d %H:%M:%S"),
+		c("2024-05-01 23:45:00", "2024-05-02 22:30:15", NA, "2024-05-03 21:05:00"))
+})
