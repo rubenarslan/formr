@@ -93,3 +93,29 @@ test_that("if_na works correctly", {
   # Test with vector replacement - should cycle through replacement values
   expect_equal(if_na(c(1, NA, 3, NA), c(10, 20)), c(1, 10, 3, 20))
 }) 
+
+test_that("login_code gives the code or its last characters", {
+  local_login_code <- function(code, .env = parent.frame()) {
+    assign("login_code", code, envir = .formr)
+    withr::defer(rm("login_code", envir = .formr), envir = .env)
+  }
+  skip_if_not_installed("withr")
+  code <- "AnnaXXXZmFrZS1leGFtcGxlLWNvZGUtMQ"
+  local_login_code(code)
+
+  expect_equal(login_code(), code)
+  expect_equal(login_code(Inf), code)
+  expect_equal(login_code(10), "LWNvZGUtMQ")
+  expect_equal(login_code(1), "Q")
+  expect_equal(login_code(nchar(code)), code)
+  expect_equal(login_code(1000), code)
+
+  expect_error(login_code(0))
+  expect_error(login_code("10"))
+  expect_error(login_code(NA_real_))
+  expect_error(login_code(c(5, 10)))
+})
+
+test_that("login_code says why there is no code", {
+  expect_error(login_code(), "No login code available.*formr study.*[.]formr[$]login_code")
+})

@@ -66,6 +66,11 @@
   real ones. Until now the action made every session a real one, test sessions
   included.
 
+* The new function `login_code()` gives the participant's login code inside a
+  study, and `login_code(10)` its last ten characters: enough to merge, say,
+  peer ratings with the participant's data, but not enough to log in as the
+  participant.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which

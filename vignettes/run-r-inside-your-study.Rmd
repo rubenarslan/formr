@@ -171,6 +171,7 @@ These hidden variables are available inside a run:
 | `.formr$run_name` | The name of the current run (e.g. `"daily_diary"`). Set together with the token, so only in code that calls `formr_api_authenticate()`. The results functions use it as their default `run_name`; pass it to `formr_api_sessions()` yourself. |
 | `.formr$nr_of_participants` | How many sessions the run has: everyone who has opened the study, including test sessions, people who left after the first page, and the current participant. Needs no API call. |
 | `survey_run_sessions$session` | The current participant's session code |
+| `.formr$login_code` | The same code, the one the participant logs in with. `login_code(10)` gives its last 10 characters, e.g. to merge peer ratings (see `?login_code`). |
 
 ```{r, eval = FALSE}
 run_name <- .formr$run_name
