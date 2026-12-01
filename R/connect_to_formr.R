@@ -992,7 +992,7 @@ formr_recognise = function(survey_name = NULL, item_list = formr_items(survey_na
           results[, item$name] = as.character(results[, 
           item$name])
         } else if (item$type %in% c("datetime")) {
-          results[, item$name] = as.POSIXct(results[, 
+          results[, item$name] = .as_datetime(results[, 
           item$name])
         } else if (item$type %in% c("date")) {
           results[, item$name] = as.Date(results[, item$name], 

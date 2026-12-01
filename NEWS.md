@@ -7,6 +7,11 @@
   `formr_api_recognise()` and `formr_api_reverse()`. If you used a scale that
   has reverse-keyed items and choices coded from 0, compute it again.
 
+* `formr_recognise()` (and so `formr_results()`) and `formr_api_recognise()`
+  read answers to `datetime` items that are written with a `T`, such as
+  `2024-05-01T23:45`. Their time of day was lost, without a warning: they
+  became midnight, and so did every other value of the same column.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which

@@ -131,3 +131,22 @@ test_that("choices coded 1, 2, 3, ... are labelled, reversed and scored as befor
 	expect_equal(as.numeric(out$stress2R), c(1, 5))
 	expect_equal(as.numeric(out$stress), c(7 / 3, 11 / 3))
 })
+
+test_that("formr_api_recognise keeps the time of datetimes written with a T", {
+	item_list <- dplyr::tibble(name = "bedtime", type = "datetime", label = "Bed time")
+	df <- dplyr::tibble(session = c("a", "b", "c", "d"),
+		bedtime = c("2024-05-01T23:45", "2024-05-02 22:30:15", NA, "2024-05-03 21:05"))
+
+	out <- formr_api_recognise(item_list, df)
+
+	expect_s3_class(out$bedtime, "POSIXct")
+	expect_equal(format(out$bedtime, "%Y-%m-%d %H:%M:%S"),
+		c("2024-05-01 23:45:00", "2024-05-02 22:30:15", NA, "2024-05-03 21:05:00"))
+})
+
+test_that("formr_api_recognise leaves text it can't read as a datetime", {
+	item_list <- dplyr::tibble(name = "bedtime", type = "datetime", label = "Bed time")
+	df <- dplyr::tibble(session = "a", bedtime = "After Ten")
+
+	expect_identical(as.vector(formr_api_recognise(item_list, df)$bedtime), "After Ten")
+})
