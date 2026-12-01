@@ -1,3 +1,12 @@
+# formr 1.4.0
+
+* `formr_api_results()`: items whose choices are coded 0, 1, 2, ... get their
+  labels, and reverse-keyed ones among them are reversed. Both were skipped
+  until now, so scales built from such items were wrong: the items that should
+  have been reversed entered them as they were. The same holds for
+  `formr_api_recognise()` and `formr_api_reverse()`. If you used a scale that
+  has reverse-keyed items and choices coded from 0, compute it again.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which
