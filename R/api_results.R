@@ -70,6 +70,12 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #' and `shuffles` if there are Shuffle assignments.
 #' @noRd
 .fetch_result_tables <- function(run_name, surveys = NULL, session_ids = NULL, item_names = NULL) {
+	.result_tables(.request_results(run_name, surveys, session_ids, item_names))
+}
+
+#' Helper: Request a run's results
+#' @noRd
+.request_results <- function(run_name, surveys = NULL, session_ids = NULL, item_names = NULL) {
 	query <- list()
 	if (!is.null(surveys)) query$surveys <- paste(surveys, collapse = ",")
 	if (!is.null(session_ids)) query$sessions <- paste(session_ids, collapse = ",")
@@ -77,17 +83,15 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 	
 	res <- formr_api_request(endpoint = paste0("runs/", run_name, "/results"), query = query)
 	
-	if (length(res) == 0) {
-		message("No results found.")
-		return(list())
-	}
-	
-	.result_tables(res)
+	if (length(res) == 0) message("No results found.")
+	res
 }
 
 #' Helper: Turn the server's answer into result tables
 #' @noRd
 .result_tables <- function(res) {
+	if (length(res) == 0) return(list())
+	
 	clean_json_to_df <- function(rows) {
 		if (length(rows) == 0) return(dplyr::tibble(session = character()))
 		df <- dplyr::bind_rows(rows)

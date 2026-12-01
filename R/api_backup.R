@@ -3,6 +3,11 @@
 #' Downloads the full run structure, all survey items, attached files, and results.
 #' Saves everything into a structured folder.
 #'
+#' The results are saved unprocessed and complete, test sessions included:
+#' `results.json` holds them as the server sends them, `results.rds` as a list
+#' of tables, one per survey (plus `shuffles`), with types converted as in
+#' [formr_api_fetch_results()].
+#'
 #' @param run_name Name of the run/study.
 #' @param dir Directory to write the backup into. Defaults to a sub-folder named
 #'   after the run inside [formr_default_dir()]; set that (or pass `dir`) since
@@ -13,12 +18,15 @@
 #'   without confirmation (e.g. in scripts).
 #' @param verbose Logical. If TRUE (default), reports progress via [message()].
 #' @return Invisibly `NULL`; called for its side effect of writing the run
-#'   structure (JSON), surveys, files and results (`results.rds`) into `dir`.
+#'   structure (JSON), surveys, files and results (`results.json` and
+#'   `results.rds`) into `dir`.
 #' @export
 #' @examples
 #' \dontrun{
 #' # Not run: needs a live formr server and an authenticated session.
 #' formr_api_backup_run("my_run", dir = tempdir())
+#' results <- readRDS(file.path(tempdir(), "results.rds"))
+#' names(results)
 #' }
 formr_api_backup_run <- function(run_name, dir = NULL, prompt = TRUE, verbose = TRUE) {
 
@@ -53,9 +61,11 @@ formr_api_backup_run <- function(run_name, dir = NULL, prompt = TRUE, verbose = 
 	# Results
 	if (verbose) message("Downloading results...")
 	tryCatch({
-		results <- formr_api_results(run_name)
-		saveRDS(results, file = file.path(dir, "results.rds"))
-		if (verbose) message("Results saved to results.rds")
+		results <- .request_results(run_name)
+		jsonlite::write_json(results, file.path(dir, "results.json"),
+			auto_unbox = TRUE, null = "null", digits = NA)
+		saveRDS(.result_tables(results), file = file.path(dir, "results.rds"))
+		if (verbose) message("Results saved to results.json and results.rds")
 	}, error = function(e) warning("Failed to download results: ", e$message))
 
 	if (verbose) message("Backup complete.")

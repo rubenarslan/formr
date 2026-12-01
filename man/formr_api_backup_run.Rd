@@ -22,15 +22,24 @@ without confirmation (e.g. in scripts).}
 }
 \value{
 Invisibly \code{NULL}; called for its side effect of writing the run
-structure (JSON), surveys, files and results (\code{results.rds}) into \code{dir}.
+structure (JSON), surveys, files and results (\code{results.json} and
+\code{results.rds}) into \code{dir}.
 }
 \description{
 Downloads the full run structure, all survey items, attached files, and results.
 Saves everything into a structured folder.
 }
+\details{
+The results are saved unprocessed and complete, test sessions included:
+\code{results.json} holds them as the server sends them, \code{results.rds} as a list
+of tables, one per survey (plus \code{shuffles}), with types converted as in
+\code{\link[=formr_api_fetch_results]{formr_api_fetch_results()}}.
+}
 \examples{
 \dontrun{
 # Not run: needs a live formr server and an authenticated session.
 formr_api_backup_run("my_run", dir = tempdir())
+results <- readRDS(file.path(tempdir(), "results.rds"))
+names(results)
 }
 }
