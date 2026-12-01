@@ -214,16 +214,17 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 #' @param fetch_page Function of `limit` and `offset` that returns a page as a
 #'   data frame.
 #' @param page_size Number of rows to ask for per page.
+#' @param max_rows Stop asking for pages after this many rows.
 #' @return The pages' rows in one tibble.
 #' @noRd
-.fetch_all_pages <- function(fetch_page, page_size = 10000L) {
+.fetch_all_pages <- function(fetch_page, page_size = 10000L, max_rows = Inf) {
 	pages <- list()
 	offset <- 0L
 	repeat {
 		page <- fetch_page(limit = page_size, offset = offset)
 		pages[[length(pages) + 1]] <- page
-		if (nrow(page) < page_size) break
 		offset <- offset + page_size
+		if (nrow(page) < page_size || offset >= max_rows) break
 	}
 	dplyr::bind_rows(pages)
 }
@@ -312,6 +313,10 @@ formr_api_session_action <- function(run_name, session_codes, action, position =
 #' `(session, created, unit_session_id)`, so `dplyr::group_by(session) |>
 #' dplyr::mutate(next_unit = dplyr::lead(unit_description))` gives the
 #' edges of a trajectory plot directly.
+#'
+#' One call returns at most `limit` rows, and the server caps `limit` at
+#' 10,000. The participants who started first come first, so a single call
+#' shows only those in a large study; get the rest with `offset`.
 #'
 #' Special units (OverviewScriptPage, ServiceMessagePage, ReminderEmail)
 #' surface with `position = NA` because they live outside the ordered
