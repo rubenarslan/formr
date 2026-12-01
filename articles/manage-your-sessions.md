@@ -130,7 +130,7 @@ formr_api_session_action("my-run-name",
 ### Use Case 2: Cleaning Data (Toggle Testing)
 
 If you accidentally performed a self-test with a “real” session code, or
-if a real participant used a test code, you can toggle the testing flag.
+if a real participant used a test code, you can change the testing flag.
 This helps keep your data clean/separate.
 
 ``` r
@@ -139,7 +139,14 @@ This helps keep your data clean/separate.
 # Mark a real session as a test session
 formr_api_session_action("my-run-name",
                      session_codes = "REAL_USER_CODE", 
-                     action = "toggle_testing")
+                     action = "toggle_testing",
+                     testing = TRUE)
+
+# Mark a test session as a real one
+formr_api_session_action("my-run-name",
+                     session_codes = "TEST_USER_CODE", 
+                     action = "toggle_testing",
+                     testing = FALSE)
 ```
 
 ### Use Case 3: Ending Sessions

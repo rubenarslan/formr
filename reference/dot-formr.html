@@ -13,7 +13,7 @@ the run's overview script). Useful fields the server may set:"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -101,6 +101,8 @@ These three are set only when the code contains a call to
 <li><p><code>.formr$nr_of_participants</code> – the number of sessions in the run:
 everyone who has opened the study, including test sessions, people who
 left early and the current participant.</p></li>
+<li><p><code>.formr$login_code</code> – the participant's login code (see
+<code><a href="login_code.html">login_code()</a></code>). Set only when the code contains <code>.formr$login_code</code>.</p></li>
 <li><p><code>.formr$last_action_time</code> / <code>.formr$last_action_date</code> – timestamps
 used by <code><a href="time_passed.html">time_passed()</a></code> and the other shorthands.</p></li>
 </ul><p>Several user-facing functions (e.g. <code><a href="formr_api_authenticate.html">formr_api_authenticate()</a></code>,

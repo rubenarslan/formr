@@ -13,6 +13,95 @@
   If you used a scale that has reverse-keyed items and choices coded
   from 0, compute it again.
 
+- [`formr_recognise()`](https://rubenarslan.github.io/formr/reference/formr_recognise.md)
+  (and so
+  [`formr_results()`](https://rubenarslan.github.io/formr/reference/formr_results.md))
+  and
+  [`formr_api_recognise()`](https://rubenarslan.github.io/formr/reference/formr_api_recognise.md)
+  read answers to `datetime` items that are written with a `T`, such as
+  `2024-05-01T23:45`. Their time of day was lost, without a warning:
+  they became midnight, and so did every other value of the same column.
+
+- [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md)
+  removes the sessions that formr marks as tests, and no longer every
+  session whose code contains `XXX`: participants added with *New Named
+  User* have such codes, and so do about 1 in 4,300 participants with a
+  random code. They were left out of the results. The sessions are read
+  page by page, so in a study with more than 10,000 of them the older
+  test sessions are found too, and test sessions are also removed from
+  the Shuffle assignments. If formr doesn’t say which sessions are
+  tests, e.g. because the API credential lacks the `session:read` scope,
+  those with `XXX` in their code are still removed, with a warning.
+
+- [`formr_post_process_results()`](https://rubenarslan.github.io/formr/reference/formr_post_process_results.md),
+  and with it
+  [`formr_results()`](https://rubenarslan.github.io/formr/reference/formr_results.md),
+  get an argument `test_sessions` for the codes of the test sessions to
+  remove. formr’s survey exports don’t say which sessions are tests, so
+  without it they still go by `XXX`.
+  [`formr_api_sessions()`](https://rubenarslan.github.io/formr/reference/formr_api_sessions.md),
+  which lists the codes, now has its columns even when it finds no
+  session.
+
+- [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md)
+  and
+  [`formr_api_fetch_results()`](https://rubenarslan.github.io/formr/reference/formr_api_fetch_results.md)
+  return the same columns and the same type before and after the first
+  participant passes a Shuffle. This changes what you get from a study
+  with one survey and a Shuffle, or when you name one survey:
+
+  - Columns get the survey’s name as a suffix only when two or more
+    surveys come back. If you wrote `mood_diary` because of the Shuffle,
+    write `mood`.
+  - [`formr_api_fetch_results()`](https://rubenarslan.github.io/formr/reference/formr_api_fetch_results.md)
+    returns a tibble whenever one survey comes back. The Shuffle
+    assignments are its attribute `"shuffles"`; until now you got a list
+    with the elements `diary` and `shuffles`.
+
+- [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md)
+  goes by the survey names that the server sends. It used to guess the
+  name when one survey came back, and if it couldn’t, it returned the
+  data unprocessed, test sessions included: with a few `item_names`
+  (<https://github.com/rubenarslan/formr/issues/56>), or with a survey
+  that is placed in the run twice. Every module for which formr sends a
+  survey’s items now counts as a survey, whatever its type.
+
+- [`formr_api_backup_run()`](https://rubenarslan.github.io/formr/reference/formr_api_backup_run.md)
+  saves the results complete and unprocessed. Until now it saved what
+  [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md)
+  makes of them with its defaults, which left out test sessions and
+  every participant with `XXX` in their code, multiplied the rows of two
+  surveys that are each filled out repeatedly, and kept only the items’
+  columns. `results.rds` is now a list with one table per survey, and
+  the new `results.json` holds the answers as the server sends them
+  (`007` stays `007`). Make a new backup of studies whose data are still
+  on the server if an old backup is the copy you keep. The item tables
+  of all surveys are saved, and by
+  [`formr_api_pull_project()`](https://rubenarslan.github.io/formr/reference/formr_api_pull_project.md)
+  too, whatever their module’s type.
+
+- [`formr_overview_sankey()`](https://rubenarslan.github.io/formr/reference/formr_overview_sankey.md)
+  reads all of a study’s unit sessions, page by page. It read the first
+  1,000 of them, so as a study grew, the overview went on showing its
+  earliest participants only. The new argument `limit` is for very large
+  studies.
+  [`?formr_api_unit_sessions`](https://rubenarslan.github.io/formr/reference/formr_api_unit_sessions.md)
+  says that one call returns the earliest participants, at most 10,000
+  rows.
+
+- [`formr_api_session_action()`](https://rubenarslan.github.io/formr/reference/formr_api_session_action.md)
+  gets an argument `testing`, which the action `"toggle_testing"` now
+  requires: `TRUE` makes sessions test sessions, `FALSE` real ones.
+  Until now the action made every session a real one, test sessions
+  included.
+
+- The new function
+  [`login_code()`](https://rubenarslan.github.io/formr/reference/login_code.md)
+  gives the participant’s login code inside a study, and
+  `login_code(10)` its last ten characters: enough to merge, say, peer
+  ratings with the participant’s data, but not enough to log in as the
+  participant.
+
 ## formr 1.3.0
 
 - New helpers for formr’s `data_quality` and `agent_probe` survey items,

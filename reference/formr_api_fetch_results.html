@@ -9,7 +9,7 @@ completely raw data without any type coercion or processing."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,10 +108,11 @@ by <code>session</code> (see Details for the column names).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>With <code>join = FALSE</code> (the default), a tibble if only one survey
-table came back and there are no Shuffle assignments, otherwise a named
-list of tibbles, one per survey (plus <code>shuffles</code>). With <code>join = TRUE</code>, a
-single tibble.</p>
+    <p>With <code>join = FALSE</code> (the default), a tibble if one survey table
+came back (e.g. because you named one survey), with the Shuffle
+assignments, if there are any, as its attribute <code>"shuffles"</code>. Otherwise a
+named list of tibbles, one per survey, plus <code>shuffles</code> if there are Shuffle
+assignments. With <code>join = TRUE</code>, a single tibble.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -122,10 +123,11 @@ table has a row for each time a participant was given that survey (a diary
 filled out 14 times gives 14 rows with the same <code>session</code>), with the
 columns <code>session</code>, <code>created</code>, <code>current_position</code> and the items. Test
 sessions are included.</p>
-<p>When more than one table comes back, including the Shuffle table,
-<code>join = TRUE</code> adds the survey's name as a suffix to every column except
-<code>session</code> (<code>mood</code> becomes <code>mood_diary</code>, <code>created</code> becomes
-<code>created_diary</code>), not only to names that occur in several surveys.</p>
+<p>When two or more survey tables come back, <code>join = TRUE</code> adds the survey's
+name as a suffix to every column except <code>session</code> (<code>mood</code> becomes
+<code>mood_diary</code>, <code>created</code> becomes <code>created_diary</code>), not only to names that
+occur in several surveys. Shuffle assignments are joined as columns named
+after the Shuffle's position, such as <code>shuffle_20</code>.</p>
     </div>
 
     <div class="section level2">
@@ -134,12 +136,10 @@ sessions are included.</p>
 <span class="r-in"><span><span class="co"># Not run: needs a live formr server and an authenticated session.</span></span></span>
 <span class="r-in"><span><span class="va">diary</span> <span class="op">&lt;-</span> <span class="fu">formr_api_fetch_results</span><span class="op">(</span><span class="st">"my-study"</span>, surveys <span class="op">=</span> <span class="st">"diary"</span>,</span></span>
 <span class="r-in"><span>  item_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mood"</span>, <span class="st">"sleep_hours"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># A tibble if only this table came back, else a list with one per survey</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">diary</span><span class="op">)</span><span class="op">)</span> <span class="va">diary</span> <span class="op">&lt;-</span> <span class="va">diary</span><span class="op">$</span><span class="va">diary</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">diary</span><span class="op">$</span><span class="va">mood</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Everything, joined by session: in a run with several surveys (or a</span></span></span>
-<span class="r-in"><span><span class="co"># Shuffle), every column gets the survey's name as a suffix</span></span></span>
+<span class="r-in"><span><span class="co"># Everything, joined by session: in a run with several surveys, every</span></span></span>
+<span class="r-in"><span><span class="co"># column gets the survey's name as a suffix</span></span></span>
 <span class="r-in"><span><span class="va">all</span> <span class="op">&lt;-</span> <span class="fu">formr_api_fetch_results</span><span class="op">(</span><span class="st">"my-study"</span>, join <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"_intake$"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">all</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>

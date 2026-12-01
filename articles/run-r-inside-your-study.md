@@ -68,7 +68,6 @@ last submit button.
 formr_api_authenticate()
 
 quiz <- formr_api_fetch_results(surveys = "quiz", item_names = "score")
-if (!is.data.frame(quiz)) quiz <- quiz$quiz   # see "Fetching Data" in §3
 mean(quiz$score, na.rm = TRUE)
 ```
 
@@ -92,7 +91,6 @@ work here too.
 # formr_api_authenticate()
 # scores <- formr_api_fetch_results(surveys = "burnout",
 #   item_names = "engagement")
-# if (!is.data.frame(scores)) scores <- scores$burnout
 # cat("The sample mean is ", mean(scores$engagement, na.rm = TRUE), ".")
 # ```
 ```
@@ -117,7 +115,6 @@ menu should reflect live database contents.
 # ```{r}
 # formr_api_authenticate()
 # posts <- formr_api_fetch_results(surveys = "forum", item_names = "title")
-# if (!is.data.frame(posts)) posts <- posts$forum
 # posts$title[which.max(posts$created)]
 # ```
 ```
@@ -181,6 +178,7 @@ These hidden variables are available inside a run:
 | `.formr$run_name` | The name of the current run (e.g. `"daily_diary"`). Set together with the token, so only in code that calls [`formr_api_authenticate()`](https://rubenarslan.github.io/formr/reference/formr_api_authenticate.md). The results functions use it as their default `run_name`; pass it to [`formr_api_sessions()`](https://rubenarslan.github.io/formr/reference/formr_api_sessions.md) yourself. |
 | `.formr$nr_of_participants` | How many sessions the run has: everyone who has opened the study, including test sessions, people who left after the first page, and the current participant. Needs no API call. |
 | `survey_run_sessions$session` | The current participant’s session code |
+| `.formr$login_code` | The same code, the one the participant logs in with. `login_code(10)` gives its last 10 characters, e.g. to merge peer ratings (see [`?login_code`](https://rubenarslan.github.io/formr/reference/login_code.md)). |
 
 ``` r
 
@@ -201,7 +199,7 @@ in important ways:
 
 |  | [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md) | [`formr_api_fetch_results()`](https://rubenarslan.github.io/formr/reference/formr_api_fetch_results.md) |
 |----|----|----|
-| Requests to the server | 3 (structure, sessions, results) | 1 |
+| Requests to the server | 3 (structure, test sessions, results) | 1 |
 | Removes test sessions | Yes (by default) | No |
 | Auto-reverses items | Yes | No |
 | Auto-computes scales | Yes | No |
@@ -214,21 +212,18 @@ is usually the better choice: one request instead of three, and raw data
 without transformations is safer when you process it yourself.
 
 [`formr_api_results()`](https://rubenarslan.github.io/formr/reference/formr_api_results.md)
-drops test sessions because `remove_test_sessions = TRUE` by default. It
-drops every session marked as a test session and, in addition, every
-session whose code contains `"XXX"`. formr gives test sessions such
-codes, but participants you add with *New Named User* get them too, so
-they are dropped as well. If you use named users, set
-`remove_test_sessions = FALSE` and remove the test sessions that
-[`formr_api_sessions()`](https://rubenarslan.github.io/formr/reference/formr_api_sessions.md)
-lists instead (see §8).
+drops test sessions because `remove_test_sessions = TRUE` by default:
+those that formr marks as tests (the `testing` column of
+[`formr_api_sessions()`](https://rubenarslan.github.io/formr/reference/formr_api_sessions.md)).
+With
+[`formr_api_fetch_results()`](https://rubenarslan.github.io/formr/reference/formr_api_fetch_results.md),
+remove them yourself (see §8).
 
 **What comes back.** Name the survey and the items you need:
 
 ``` r
 
 scores <- formr_api_fetch_results(surveys = "burnout", item_names = "engagement")
-if (!is.data.frame(scores)) scores <- scores$burnout
 scores$engagement
 ```
 
@@ -236,19 +231,25 @@ The server sends one table per survey: the ones you name in `surveys`,
 or every survey in the run if you name none (those without the requested
 items come back empty). Once anyone has passed a Shuffle, it also sends
 a table of Shuffle assignments. What you get in R depends on how many
-tables arrive:
+surveys’ tables arrive:
 
-- With `join = FALSE` (the default), a single tibble if only one survey
-  table came back and the run has no Shuffle assignments, and otherwise
-  a named list with one tibble per survey (plus `shuffles`). The second
-  line above picks the survey’s table in either case.
-- With `join = TRUE`, one tibble joined by `session`. Whenever more than
-  one table came back, including the Shuffle table, **every** column
+- With `join = FALSE` (the default), a tibble if one survey’s table came
+  back, as here, and otherwise a named list with one tibble per survey.
+  The Shuffle assignments are the tibble’s attribute
+  (`attr(scores, "shuffles")`) or the list’s element `shuffles`.
+- With `join = TRUE`, one tibble joined by `session`, in which Shuffle
+  assignments are columns such as `shuffle_20` (the Shuffle’s position).
+  If two or more surveys’ tables came back, **every** other column
   except `session` gets the survey’s name as a suffix: `engagement`
-  becomes `engagement_burnout` and `created` becomes `created_burnout`.
-  If you name one survey, as above, this happens once anyone has passed
-  a Shuffle; if you name none, as soon as the run has a second survey.
-  `scores$engagement` is then `NULL`.
+  becomes `engagement_burnout`, `created` becomes `created_burnout`, and
+  `scores$engagement` is `NULL`.
+
+Before version 1.4.0 of this package, the Shuffle table counted as a
+survey’s: once anyone had passed a Shuffle, you got the list, or the
+suffixes. If your formr instance has an older version
+(`packageVersion("formr")`, as inline R in a label, shows it), add
+`if (!is.data.frame(scores)) scores <- scores$burnout` after the
+request.
 
 Each survey table has a row for each time a participant was given that
 survey (a diary filled out 14 times gives 14 rows with the same
@@ -309,7 +310,6 @@ the study, using cross-session data.
 formr_api_authenticate()
 
 registered <- formr_api_fetch_results(surveys = "register", item_names = "name")
-if (!is.data.frame(registered)) registered <- registered$register
 
 sum(!is.na(registered$name))
 ```
@@ -381,7 +381,6 @@ distribution:
 # # Fetch all participants' engagement scores (the current one's included)
 # all_scores <- formr_api_fetch_results(surveys = "burnout",
 #   item_names = "engagement")
-# if (!is.data.frame(all_scores)) all_scores <- all_scores$burnout
 #
 # # Current participant's own score — local, no API needed
 # my_engagement <- current(burnout$engagement)
@@ -446,7 +445,6 @@ formr_api_authenticate()
 
 # Everyone's condition so far (the current participant's is still empty)
 intake_all <- formr_api_fetch_results(surveys = "intake", item_names = "condition")
-if (!is.data.frame(intake_all)) intake_all <- intake_all$intake
 
 n <- table(factor(intake_all$condition, levels = c("A", "B")))
 
@@ -591,7 +589,6 @@ that it has rows:
 ``` r
 
 quiz <- formr_api_fetch_results(surveys = "quiz", item_names = "score")
-if (!is.data.frame(quiz)) quiz <- quiz$quiz
 
 if (nrow(quiz) == 0 || all(is.na(quiz$score))) {
   result <- 0

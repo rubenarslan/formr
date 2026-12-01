@@ -38,6 +38,10 @@ environment is empty outside a formr/OpenCPU session.
   everyone who has opened the study, including test sessions, people who
   left early and the current participant.
 
+- `.formr$login_code` – the participant's login code (see
+  [`login_code()`](https://rubenarslan.github.io/formr/reference/login_code.md)).
+  Set only when the code contains `.formr$login_code`.
+
 - `.formr$last_action_time` / `.formr$last_action_date` – timestamps
   used by
   [`time_passed()`](https://rubenarslan.github.io/formr/reference/time_passed.md)

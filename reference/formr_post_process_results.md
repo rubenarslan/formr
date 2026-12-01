@@ -19,7 +19,8 @@ formr_post_process_results(
   quiet = FALSE,
   item_displays = NULL,
   tag_missings = !is.null(item_displays),
-  remove_test_sessions = TRUE
+  remove_test_sessions = TRUE,
+  test_sessions = NULL
 )
 ```
 
@@ -60,8 +61,18 @@ formr_post_process_results(
 
 - remove_test_sessions:
 
-  by default, formr removes results resulting from test session (animal
-  names and null session codes)
+  by default, formr removes results resulting from test sessions and
+  those without a session code
+
+- test_sessions:
+
+  codes of the test sessions to remove. formr's survey exports don't say
+  which sessions are tests; the API does (see
+  [`formr_api_sessions()`](https://rubenarslan.github.io/formr/reference/formr_api_sessions.md)
+  and the example). By default, sessions are removed whose code contains
+  "XXX". Test sessions have such codes (an animal name, XXX and random
+  characters), but so do the participants you added with *New Named
+  User*.
 
 ## Value
 
@@ -80,4 +91,11 @@ item_displays = jsonlite::fromJSON(
 processed_results = formr_post_process_results(items, results, item_displays = item_displays,
 compute_alphas = FALSE, plot_likert = FALSE)
 #> No test users detected.
+
+if (FALSE) { # \dontrun{
+# Not run: needs a live formr server and an authenticated session.
+# Remove exactly the sessions that formr marks as tests
+test <- formr_api_sessions('my-study', testing = TRUE, limit = 10000)
+formr_results('training_diary', test_sessions = test$session)
+} # }
 ```

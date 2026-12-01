@@ -43,10 +43,11 @@ formr_api_fetch_results(
 
 ## Value
 
-With `join = FALSE` (the default), a tibble if only one survey table
-came back and there are no Shuffle assignments, otherwise a named list
-of tibbles, one per survey (plus `shuffles`). With `join = TRUE`, a
-single tibble.
+With `join = FALSE` (the default), a tibble if one survey table came
+back (e.g. because you named one survey), with the Shuffle assignments,
+if there are any, as its attribute `"shuffles"`. Otherwise a named list
+of tibbles, one per survey, plus `shuffles` if there are Shuffle
+assignments. With `join = TRUE`, a single tibble.
 
 ## Details
 
@@ -58,10 +59,11 @@ survey table has a row for each time a participant was given that survey
 with the columns `session`, `created`, `current_position` and the items.
 Test sessions are included.
 
-When more than one table comes back, including the Shuffle table,
-`join = TRUE` adds the survey's name as a suffix to every column except
-`session` (`mood` becomes `mood_diary`, `created` becomes
-`created_diary`), not only to names that occur in several surveys.
+When two or more survey tables come back, `join = TRUE` adds the
+survey's name as a suffix to every column except `session` (`mood`
+becomes `mood_diary`, `created` becomes `created_diary`), not only to
+names that occur in several surveys. Shuffle assignments are joined as
+columns named after the Shuffle's position, such as `shuffle_20`.
 
 ## Examples
 
@@ -70,12 +72,10 @@ if (FALSE) { # \dontrun{
 # Not run: needs a live formr server and an authenticated session.
 diary <- formr_api_fetch_results("my-study", surveys = "diary",
   item_names = c("mood", "sleep_hours"))
-# A tibble if only this table came back, else a list with one per survey
-if (!is.data.frame(diary)) diary <- diary$diary
 mean(diary$mood, na.rm = TRUE)
 
-# Everything, joined by session: in a run with several surveys (or a
-# Shuffle), every column gets the survey's name as a suffix
+# Everything, joined by session: in a run with several surveys, every
+# column gets the survey's name as a suffix
 all <- formr_api_fetch_results("my-study", join = TRUE)
 grep("_intake$", names(all), value = TRUE)
 } # }

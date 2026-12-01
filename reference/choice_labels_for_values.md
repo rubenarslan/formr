@@ -42,6 +42,16 @@ example(formr_post_process_results)
 #> frm___> processed_results = formr_post_process_results(items, results, item_displays = item_displays,
 #> frm___+ compute_alphas = FALSE, plot_likert = FALSE)
 #> No test users detected.
+#> 
+#> frm___> ## Not run: 
+#> frm___> ##D # Not run: needs a live formr server and an authenticated session.
+#> frm___> ##D # Remove exactly the sessions that formr marks as tests
+#> frm___> ##D test <- formr_api_sessions('my-study', testing = TRUE, limit = 10000)
+#> frm___> ##D formr_results('training_diary', test_sessions = test$session)
+#> frm___> ## End(Not run)
+#> frm___> 
+#> frm___> 
+#> frm___> 
 table(processed_results$BFIK_extra_4)
 #> 
 #>  1  2  3  4  5 

@@ -67,6 +67,10 @@ and debugging stuck participants. The rows arrive ordered by
 `dplyr::group_by(session) |> dplyr::mutate(next_unit = dplyr::lead(unit_description))`
 gives the edges of a trajectory plot directly.
 
+One call returns at most `limit` rows, and the server caps `limit` at
+10,000. The participants who started first come first, so a single call
+shows only those in a large study; get the rest with `offset`.
+
 Special units (OverviewScriptPage, ServiceMessagePage, ReminderEmail)
 surface with `position = NA` because they live outside the ordered run
 flow.

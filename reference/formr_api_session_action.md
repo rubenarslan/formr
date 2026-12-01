@@ -10,7 +10,8 @@ formr_api_session_action(
   session_codes,
   action,
   position = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  testing = NULL
 )
 ```
 
@@ -38,6 +39,11 @@ formr_api_session_action(
   Logical. If TRUE (default), reports progress via
   [`message()`](https://rdrr.io/r/base/message.html).
 
+- testing:
+
+  Required only if action is "toggle_testing": `TRUE` makes the sessions
+  test sessions, `FALSE` makes them real ones.
+
 ## Value
 
 A logical vector indicating success for each session.
@@ -57,5 +63,9 @@ formr_api_session_action("my-study", session_codes = waiting,
 # Or end their current module and let them move on through the run
 formr_api_session_action("my-study", session_codes = waiting,
   action = "advance")
+
+# Mark a session as a test session
+formr_api_session_action("my-study", session_codes = waiting[1],
+  action = "toggle_testing", testing = TRUE)
 } # }
 ```

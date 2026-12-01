@@ -32,9 +32,9 @@ if (.formr_vcr) {
 # formr's writing functions never default to your working directory. Set a
 # session default once (here a temp dir) — or pass dir=/save_path= per call.
 formr_default_dir(tempdir())
-#> [1] "/tmp/RtmpDHaKpq"
+#> [1] "/tmp/Rtmpy0ieee"
 formr_default_dir()
-#> [1] "/tmp/RtmpDHaKpq"
+#> [1] "/tmp/Rtmpy0ieee"
 ```
 
 Version 0.12.0 of the `formr` package introduces a robust workflow for
@@ -71,7 +71,9 @@ formr_api_backup_run("my-study-name", dir = tempdir())
 ```
 
 This creates a self-contained archive of your study state at that
-moment.
+moment. The results are complete and unprocessed, test sessions
+included: `results.json` holds them as the server sends them,
+`results.rds` as a list with one table per survey.
 
 ## The Local Development Workflow
 

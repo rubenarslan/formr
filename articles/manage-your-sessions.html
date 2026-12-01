@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -211,14 +211,21 @@ point, you can manually move them to a different unit in the run.</p>
 <h3 id="use-case-2-cleaning-data-toggle-testing">Use Case 2: Cleaning Data (Toggle Testing)<a class="anchor" aria-label="anchor" href="#use-case-2-cleaning-data-toggle-testing"></a>
 </h3>
 <p>If you accidentally performed a self-test with a “real” session code,
-or if a real participant used a test code, you can toggle the testing
+or if a real participant used a test code, you can change the testing
 flag. This helps keep your data clean/separate.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Not run: needs a live formr server.</span></span>
 <span><span class="co"># Mark a real session as a test session</span></span>
 <span><span class="fu"><a href="../reference/formr_api_session_action.html">formr_api_session_action</a></span><span class="op">(</span><span class="st">"my-run-name"</span>,</span>
 <span>                     session_codes <span class="op">=</span> <span class="st">"REAL_USER_CODE"</span>, </span>
-<span>                     action <span class="op">=</span> <span class="st">"toggle_testing"</span><span class="op">)</span></span></code></pre></div>
+<span>                     action <span class="op">=</span> <span class="st">"toggle_testing"</span>,</span>
+<span>                     testing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Mark a test session as a real one</span></span>
+<span><span class="fu"><a href="../reference/formr_api_session_action.html">formr_api_session_action</a></span><span class="op">(</span><span class="st">"my-run-name"</span>,</span>
+<span>                     session_codes <span class="op">=</span> <span class="st">"TEST_USER_CODE"</span>, </span>
+<span>                     action <span class="op">=</span> <span class="st">"toggle_testing"</span>,</span>
+<span>                     testing <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="use-case-3-ending-sessions">Use Case 3: Ending Sessions<a class="anchor" aria-label="anchor" href="#use-case-3-ending-sessions"></a>

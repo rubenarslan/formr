@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -156,7 +156,6 @@ last row, after the last submit button.</p>
 <span><span class="fu"><a href="../reference/formr_api_authenticate.html">formr_api_authenticate</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">quiz</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results</a></span><span class="op">(</span>surveys <span class="op">=</span> <span class="st">"quiz"</span>, item_names <span class="op">=</span> <span class="st">"score"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">quiz</span><span class="op">)</span><span class="op">)</span> <span class="va">quiz</span> <span class="op">&lt;-</span> <span class="va">quiz</span><span class="op">$</span><span class="va">quiz</span>   <span class="co"># see "Fetching Data" in §3</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">quiz</span><span class="op">$</span><span class="va">score</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Use calculate items for any logic that needs cross-session data:
 computing norms, generating tokens, processing JSON, or counting
@@ -175,7 +174,6 @@ functions just like calculate items —
 <span><span class="co"># formr_api_authenticate()</span></span>
 <span><span class="co"># scores &lt;- formr_api_fetch_results(surveys = "burnout",</span></span>
 <span><span class="co">#   item_names = "engagement")</span></span>
-<span><span class="co"># if (!is.data.frame(scores)) scores &lt;- scores$burnout</span></span>
 <span><span class="co"># cat("The sample mean is ", mean(scores$engagement, na.rm = TRUE), ".")</span></span>
 <span><span class="co"># ```</span></span></code></pre></div>
 <p>Use <code>echo=FALSE</code> to hide the code and
@@ -197,7 +195,6 @@ dropdown menu should reflect live database contents.</p>
 <span><span class="co"># ```{r}</span></span>
 <span><span class="co"># formr_api_authenticate()</span></span>
 <span><span class="co"># posts &lt;- formr_api_fetch_results(surveys = "forum", item_names = "title")</span></span>
-<span><span class="co"># if (!is.data.frame(posts)) posts &lt;- posts$forum</span></span>
 <span><span class="co"># posts$title[which.max(posts$created)]</span></span>
 <span><span class="co"># ```</span></span></code></pre></div>
 </div>
@@ -287,6 +284,12 @@ current participant. Needs no API call.</td>
 <td><code>survey_run_sessions$session</code></td>
 <td>The current participant’s session code</td>
 </tr>
+<tr class="even">
+<td><code>.formr$login_code</code></td>
+<td>The same code, the one the participant logs in with.
+<code>login_code(10)</code> gives its last 10 characters, e.g. to merge
+peer ratings (see <code><a href="../reference/login_code.html">?login_code</a></code>).</td>
+</tr>
 </tbody>
 </table>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -310,7 +313,7 @@ right session, making your code portable across runs.</p>
 <tbody>
 <tr class="odd">
 <td>Requests to the server</td>
-<td>3 (structure, sessions, results)</td>
+<td>3 (structure, test sessions, results)</td>
 <td>1</td>
 </tr>
 <tr class="even">
@@ -346,40 +349,43 @@ right session, making your code portable across runs.</p>
 better choice: one request instead of three, and raw data without
 transformations is safer when you process it yourself.</p>
 <p><code><a href="../reference/formr_api_results.html">formr_api_results()</a></code> drops test sessions because
-<code>remove_test_sessions = TRUE</code> by default. It drops every
-session marked as a test session and, in addition, every session whose
-code contains <code>"XXX"</code>. formr gives test sessions such codes,
-but participants you add with <em>New Named User</em> get them too, so
-they are dropped as well. If you use named users, set
-<code>remove_test_sessions = FALSE</code> and remove the test sessions
-that <code><a href="../reference/formr_api_sessions.html">formr_api_sessions()</a></code> lists instead (see §8).</p>
+<code>remove_test_sessions = TRUE</code> by default: those that formr
+marks as tests (the <code>testing</code> column of
+<code><a href="../reference/formr_api_sessions.html">formr_api_sessions()</a></code>). With
+<code><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results()</a></code>, remove them yourself (see
+§8).</p>
 <p><strong>What comes back.</strong> Name the survey and the items you
 need:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results</a></span><span class="op">(</span>surveys <span class="op">=</span> <span class="st">"burnout"</span>, item_names <span class="op">=</span> <span class="st">"engagement"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">scores</span><span class="op">)</span><span class="op">)</span> <span class="va">scores</span> <span class="op">&lt;-</span> <span class="va">scores</span><span class="op">$</span><span class="va">burnout</span></span>
 <span><span class="va">scores</span><span class="op">$</span><span class="va">engagement</span></span></code></pre></div>
 <p>The server sends one table per survey: the ones you name in
 <code>surveys</code>, or every survey in the run if you name none (those
 without the requested items come back empty). Once anyone has passed a
 Shuffle, it also sends a table of Shuffle assignments. What you get in R
-depends on how many tables arrive:</p>
+depends on how many surveys’ tables arrive:</p>
 <ul>
-<li>With <code>join = FALSE</code> (the default), a single tibble if
-only one survey table came back and the run has no Shuffle assignments,
-and otherwise a named list with one tibble per survey (plus
-<code>shuffles</code>). The second line above picks the survey’s table
-in either case.</li>
+<li>With <code>join = FALSE</code> (the default), a tibble if one
+survey’s table came back, as here, and otherwise a named list with one
+tibble per survey. The Shuffle assignments are the tibble’s attribute
+(<code>attr(scores, "shuffles")</code>) or the list’s element
+<code>shuffles</code>.</li>
 <li>With <code>join = TRUE</code>, one tibble joined by
-<code>session</code>. Whenever more than one table came back, including
-the Shuffle table, <strong>every</strong> column except
+<code>session</code>, in which Shuffle assignments are columns such as
+<code>shuffle_20</code> (the Shuffle’s position). If two or more
+surveys’ tables came back, <strong>every</strong> other column except
 <code>session</code> gets the survey’s name as a suffix:
-<code>engagement</code> becomes <code>engagement_burnout</code> and
-<code>created</code> becomes <code>created_burnout</code>. If you name
-one survey, as above, this happens once anyone has passed a Shuffle; if
-you name none, as soon as the run has a second survey.
-<code>scores$engagement</code> is then <code>NULL</code>.</li>
+<code>engagement</code> becomes <code>engagement_burnout</code>,
+<code>created</code> becomes <code>created_burnout</code>, and
+<code>scores$engagement</code> is <code>NULL</code>.</li>
 </ul>
+<p>Before version 1.4.0 of this package, the Shuffle table counted as a
+survey’s: once anyone had passed a Shuffle, you got the list, or the
+suffixes. If your formr instance has an older version
+(<code>packageVersion("formr")</code>, as inline R in a label, shows
+it), add
+<code>if (!is.data.frame(scores)) scores &lt;- scores$burnout</code>
+after the request.</p>
 <p>Each survey table has a row for each time a participant was given
 that survey (a diary filled out 14 times gives 14 rows with the same
 <code>session</code>), with the columns <code>session</code>,
@@ -463,7 +469,6 @@ button, is a calculate item <code>participant_number</code>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/formr_api_authenticate.html">formr_api_authenticate</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">registered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results</a></span><span class="op">(</span>surveys <span class="op">=</span> <span class="st">"register"</span>, item_names <span class="op">=</span> <span class="st">"name"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">registered</span><span class="op">)</span><span class="op">)</span> <span class="va">registered</span> <span class="op">&lt;-</span> <span class="va">registered</span><span class="op">$</span><span class="va">register</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">registered</span><span class="op">$</span><span class="va">name</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>This counts everyone who has entered a name so far. The current
@@ -552,7 +557,6 @@ distribution:</p>
 <span><span class="co"># # Fetch all participants' engagement scores (the current one's included)</span></span>
 <span><span class="co"># all_scores &lt;- formr_api_fetch_results(surveys = "burnout",</span></span>
 <span><span class="co">#   item_names = "engagement")</span></span>
-<span><span class="co"># if (!is.data.frame(all_scores)) all_scores &lt;- all_scores$burnout</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># # Current participant's own score — local, no API needed</span></span>
 <span><span class="co"># my_engagement &lt;- current(burnout$engagement)</span></span>
@@ -662,7 +666,6 @@ is a calculate item <code>condition</code>
 <span></span>
 <span><span class="co"># Everyone's condition so far (the current participant's is still empty)</span></span>
 <span><span class="va">intake_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results</a></span><span class="op">(</span>surveys <span class="op">=</span> <span class="st">"intake"</span>, item_names <span class="op">=</span> <span class="st">"condition"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">intake_all</span><span class="op">)</span><span class="op">)</span> <span class="va">intake_all</span> <span class="op">&lt;-</span> <span class="va">intake_all</span><span class="op">$</span><span class="va">intake</span></span>
 <span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">intake_all</span><span class="op">$</span><span class="va">condition</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -840,7 +843,6 @@ of data_quality items). Always wrap parsing in a
 fetched data, check that it has rows:</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quiz</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/formr_api_fetch_results.html">formr_api_fetch_results</a></span><span class="op">(</span>surveys <span class="op">=</span> <span class="st">"quiz"</span>, item_names <span class="op">=</span> <span class="st">"score"</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">is.data.frame</a></span><span class="op">(</span><span class="va">quiz</span><span class="op">)</span><span class="op">)</span> <span class="va">quiz</span> <span class="op">&lt;-</span> <span class="va">quiz</span><span class="op">$</span><span class="va">quiz</span></span>
 <span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">quiz</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">quiz</span><span class="op">$</span><span class="va">score</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>

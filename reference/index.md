@@ -236,6 +236,9 @@ Utility functions for writing survey logic
 - [`in_time_window()`](https://rubenarslan.github.io/formr/reference/in_time_window.md)
   : checks whether the current time is in a certain time window
 
+- [`login_code()`](https://rubenarslan.github.io/formr/reference/login_code.md)
+  : Gives the participant's login code, or its last characters
+
 - [`` `%contains%` ``](https://rubenarslan.github.io/formr/reference/grapes-contains-grapes.md)
   : check whether a character string contains another
 

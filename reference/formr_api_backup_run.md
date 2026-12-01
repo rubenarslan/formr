@@ -38,7 +38,16 @@ formr_api_backup_run(run_name, dir = NULL, prompt = TRUE, verbose = TRUE)
 ## Value
 
 Invisibly `NULL`; called for its side effect of writing the run
-structure (JSON), surveys, files and results (`results.rds`) into `dir`.
+structure (JSON), surveys, files and results (`results.json` and
+`results.rds`) into `dir`.
+
+## Details
+
+The results are saved unprocessed and complete, test sessions included:
+`results.json` holds them as the server sends them, `results.rds` as a
+list of tables, one per survey (plus `shuffles`), with types converted
+as in
+[`formr_api_fetch_results()`](https://rubenarslan.github.io/formr/reference/formr_api_fetch_results.md).
 
 ## Examples
 
@@ -46,5 +55,7 @@ structure (JSON), surveys, files and results (`results.rds`) into `dir`.
 if (FALSE) { # \dontrun{
 # Not run: needs a live formr server and an authenticated session.
 formr_api_backup_run("my_run", dir = tempdir())
+results <- readRDS(file.path(tempdir(), "results.rds"))
+names(results)
 } # }
 ```
