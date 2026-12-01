@@ -73,7 +73,6 @@ survey, put the calculate item in the last row, after the last submit button.
 formr_api_authenticate()
 
 quiz <- formr_api_fetch_results(surveys = "quiz", item_names = "score")
-if (!is.data.frame(quiz)) quiz <- quiz$quiz   # see "Fetching Data" in §3
 mean(quiz$score, na.rm = TRUE)
 ```
 
@@ -93,7 +92,6 @@ just like calculate items — `formr_api_authenticate()` and
 # formr_api_authenticate()
 # scores <- formr_api_fetch_results(surveys = "burnout",
 #   item_names = "engagement")
-# if (!is.data.frame(scores)) scores <- scores$burnout
 # cat("The sample mean is ", mean(scores$engagement, na.rm = TRUE), ".")
 # ```
 ````
@@ -116,7 +114,6 @@ should reflect live database contents.
 # ```{r}
 # formr_api_authenticate()
 # posts <- formr_api_fetch_results(surveys = "forum", item_names = "title")
-# if (!is.data.frame(posts)) posts <- posts$forum
 # posts$title[which.max(posts$created)]
 # ```
 ````
@@ -210,26 +207,31 @@ yourself (see §8).
 
 ```{r, eval = FALSE}
 scores <- formr_api_fetch_results(surveys = "burnout", item_names = "engagement")
-if (!is.data.frame(scores)) scores <- scores$burnout
 scores$engagement
 ```
 
 The server sends one table per survey: the ones you name in `surveys`, or
 every survey in the run if you name none (those without the requested items
 come back empty). Once anyone has passed a Shuffle, it also sends a table of
-Shuffle assignments. What you get in R depends on how many tables arrive:
+Shuffle assignments. What you get in R depends on how many surveys' tables
+arrive:
 
-- With `join = FALSE` (the default), a single tibble if only one survey table
-  came back and the run has no Shuffle assignments, and otherwise a named
-  list with one tibble per survey (plus `shuffles`). The second line above
-  picks the survey's table in either case.
-- With `join = TRUE`, one tibble joined by `session`. Whenever more than one
-  table came back, including the Shuffle table, **every** column except
+- With `join = FALSE` (the default), a tibble if one survey's table came back,
+  as here, and otherwise a named list with one tibble per survey. The Shuffle
+  assignments are the tibble's attribute (`attr(scores, "shuffles")`) or the
+  list's element `shuffles`.
+- With `join = TRUE`, one tibble joined by `session`, in which Shuffle
+  assignments are columns such as `shuffle_20` (the Shuffle's position). If
+  two or more surveys' tables came back, **every** other column except
   `session` gets the survey's name as a suffix: `engagement` becomes
-  `engagement_burnout` and `created` becomes `created_burnout`. If you name
-  one survey, as above, this happens once anyone has passed a Shuffle; if you
-  name none, as soon as the run has a second survey. `scores$engagement` is
-  then `NULL`.
+  `engagement_burnout`, `created` becomes `created_burnout`, and
+  `scores$engagement` is `NULL`.
+
+Before version 1.4.0 of this package, the Shuffle table counted as a survey's:
+once anyone had passed a Shuffle, you got the list, or the suffixes. If your
+formr instance has an older version (`packageVersion("formr")`, as inline R in
+a label, shows it), add `if (!is.data.frame(scores)) scores <- scores$burnout`
+after the request.
 
 Each survey table has a row for each time a participant was given that
 survey (a diary filled out 14 times gives 14 rows with the same `session`),
@@ -281,7 +283,6 @@ study, using cross-session data.
 formr_api_authenticate()
 
 registered <- formr_api_fetch_results(surveys = "register", item_names = "name")
-if (!is.data.frame(registered)) registered <- registered$register
 
 sum(!is.na(registered$name))
 ```
@@ -347,7 +348,6 @@ a ggplot comparing the current participant against the sample distribution:
 # # Fetch all participants' engagement scores (the current one's included)
 # all_scores <- formr_api_fetch_results(surveys = "burnout",
 #   item_names = "engagement")
-# if (!is.data.frame(all_scores)) all_scores <- all_scores$burnout
 #
 # # Current participant's own score — local, no API needed
 # my_engagement <- current(burnout$engagement)
@@ -410,7 +410,6 @@ formr_api_authenticate()
 
 # Everyone's condition so far (the current participant's is still empty)
 intake_all <- formr_api_fetch_results(surveys = "intake", item_names = "condition")
-if (!is.data.frame(intake_all)) intake_all <- intake_all$intake
 
 n <- table(factor(intake_all$condition, levels = c("A", "B")))
 
@@ -539,7 +538,6 @@ that it has rows:
 
 ```{r, eval = FALSE}
 quiz <- formr_api_fetch_results(surveys = "quiz", item_names = "score")
-if (!is.data.frame(quiz)) quiz <- quiz$quiz
 
 if (nrow(quiz) == 0 || all(is.na(quiz$score))) {
   result <- 0

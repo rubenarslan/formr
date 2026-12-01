@@ -275,7 +275,7 @@ formr_backup_study = function(study_name, save_path = NULL, host = formr_last_ho
   # Loop through run structure to find all surveys
   surveys = list()
   for (unit in run_structure$units) {
-    if (unit$type == "Survey") {
+    if (!is.null(unit$survey_data$name)) {
       surveys[[unit$survey_data$name]] = unit
     }
   }

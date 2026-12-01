@@ -28,6 +28,23 @@
   still go by `XXX`. `formr_api_sessions()`, which lists the codes, now has its
   columns even when it finds no session.
 
+* `formr_api_results()` and `formr_api_fetch_results()` return the same columns
+  and the same type before and after the first participant passes a Shuffle.
+  This changes what you get from a study with one survey and a Shuffle, or when
+  you name one survey:
+    * Columns get the survey's name as a suffix only when two or more surveys
+      come back. If you wrote `mood_diary` because of the Shuffle, write `mood`.
+    * `formr_api_fetch_results()` returns a tibble whenever one survey comes
+      back. The Shuffle assignments are its attribute `"shuffles"`; until now
+      you got a list with the elements `diary` and `shuffles`.
+
+* `formr_api_results()` goes by the survey names that the server sends. It used
+  to guess the name when one survey came back, and if it couldn't, it returned
+  the data unprocessed, test sessions included: with a few `item_names`
+  (<https://github.com/rubenarslan/formr/issues/56>), or with a survey that is
+  placed in the run twice. Every module for which formr sends a survey's items
+  now counts as a survey, whatever its type.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which
