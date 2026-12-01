@@ -404,7 +404,12 @@ formr_results = function(survey_name, host = formr_last_host(), ...) {
 #' @param quiet passed to formr_aggregate, defaults to FALSE
 #' @param item_displays an item display table, necessary to tag missings
 #' @param tag_missings should missings that result from an item not being shown be distinguished from missings due to skipped questions?
-#' @param remove_test_sessions by default, formr removes results resulting from test session (animal names and null session codes)
+#' @param remove_test_sessions by default, formr removes results resulting from test sessions and those without a session code
+#' @param test_sessions codes of the test sessions to remove. formr's survey exports
+#'   don't say which sessions are tests; the API does (see [formr_api_sessions()] and the example).
+#'   By default, sessions are removed whose code contains "XXX". Test sessions have such codes
+#'   (an animal name, XXX and random characters), but so do the participants you added with
+#'   *New Named User*.
 #' @return A data.frame/tibble with recognised types, reverse-keyed items flipped,
 #'   scales aggregated, and missing values tagged.
 #' @export
@@ -417,19 +422,38 @@ formr_results = function(survey_name, host = formr_last_host(), ...) {
 #' 	system.file('extdata/BFI_post_itemdisplay.json', package = 'formr', mustWork = TRUE))
 #' processed_results = formr_post_process_results(items, results, item_displays = item_displays,
 #' compute_alphas = FALSE, plot_likert = FALSE)
+#'
+#' \dontrun{
+#' # Not run: needs a live formr server and an authenticated session.
+#' # Remove exactly the sessions that formr marks as tests
+#' test <- formr_api_sessions('my-study', testing = TRUE, limit = 10000)
+#' formr_results('training_diary', test_sessions = test$session)
+#' }
 
 formr_post_process_results = function(item_list = NULL, results, 
-	compute_alphas = FALSE, fallback_max = 5, plot_likert = FALSE, quiet = FALSE, item_displays = NULL, tag_missings = !is.null(item_displays),  remove_test_sessions = TRUE) {
+	compute_alphas = FALSE, fallback_max = 5, plot_likert = FALSE, quiet = FALSE, item_displays = NULL, tag_missings = !is.null(item_displays),  remove_test_sessions = TRUE, test_sessions = NULL) {
 	
 	if (remove_test_sessions) {
+		is_test <- function(session) {
+			if (is.null(test_sessions)) {
+				stringr::str_detect(session, "XXX")
+			} else {
+				session %in% test_sessions
+			}
+		}
 		if (exists("session", results)) {
 			sessions_before <- unique(results$session[!is.na(results$session)])
-			results = results[ !is.na(results$session) & !stringr::str_detect(results$session, "XXX"),  ]
+			results = results[ !is.na(results$session) & !is_test(results$session),  ]
 			sessions_after <- unique(results$session)
 			if(length(sessions_after) < length(sessions_before)) {
-				message("These users were dropped as likely test users. This is a heuristic. ",
-								"If they don't have an animal name in their ID, they might not be test users.",
-								paste(setdiff(sessions_before, sessions_after), collapse = ", "))
+				if (is.null(test_sessions)) {
+					message("These users were dropped as likely test users. This is a heuristic. ",
+									"If they don't have an animal name in their ID, they might not be test users. ",
+									"To drop exactly the test users, pass their codes as test_sessions. ",
+									paste(setdiff(sessions_before, sessions_after), collapse = ", "))
+				} else {
+					message("Dropped ", length(sessions_before) - length(sessions_after), " test sessions.")
+				}
 			} else {
 				message("No test users detected.")
 			}
@@ -439,7 +463,7 @@ formr_post_process_results = function(item_list = NULL, results,
 		}
 		
 		if (!is.null(item_displays) && exists("session", item_displays)) {
-			item_displays = item_displays[ !is.na(item_displays$session) & !stringr::str_detect(item_displays$session, "XXX"),  ]
+			item_displays = item_displays[ !is.na(item_displays$session) & !is_test(item_displays$session),  ]
 		} else if (!is.null(item_displays) ) {
 			warning("Cannot remove test sessions from item display table, because session variable is missing (potentially, this is an unlinked survey).")
 		}

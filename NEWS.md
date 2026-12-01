@@ -12,6 +12,22 @@
   `2024-05-01T23:45`. Their time of day was lost, without a warning: they
   became midnight, and so did every other value of the same column.
 
+* `formr_api_results()` removes the sessions that formr marks as tests, and
+  no longer every session whose code contains `XXX`: participants added with
+  *New Named User* have such codes, and so do about 1 in 4,300 participants
+  with a random code. They were left out of the results. The sessions are read
+  page by page, so in a study with more than 10,000 of them the older test
+  sessions are found too, and test sessions are also removed from the Shuffle
+  assignments. If formr doesn't say which sessions are tests, e.g. because the
+  API credential lacks the `session:read` scope, those with `XXX` in their code
+  are still removed, with a warning.
+
+* `formr_post_process_results()`, and with it `formr_results()`, get an
+  argument `test_sessions` for the codes of the test sessions to remove.
+  formr's survey exports don't say which sessions are tests, so without it they
+  still go by `XXX`. `formr_api_sessions()`, which lists the codes, now has its
+  columns even when it finds no session.
+
 # formr 1.3.0
 
 * New helpers for formr's `data_quality` and `agent_probe` survey items, which

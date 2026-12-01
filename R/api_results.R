@@ -77,7 +77,7 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 			if (nrow(s_df) > 0 && "unit_id" %in% names(s_df)) {
 				if (!"position" %in% names(s_df)) s_df$position <- NA
 				shuffle_df <- s_df %>%
-					dplyr::select(session = .data$run_session, .data$position, .data$unit_id, .data$group) %>%
+					dplyr::select(session = "run_session", "position", "unit_id", "group") %>%
 					dplyr::mutate(position_col = dplyr::case_when(
 						!is.na(.data$position) ~ paste0("shuffle_", .data$position),
 						TRUE ~ paste0("shuffle_unit_", .data$unit_id)
@@ -109,12 +109,12 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #' @param ... Filters passed to API (e.g. `surveys = c("Daily", "Intake")`, `session_ids = "..."`).
 #' @param compute_scales Logical. Should scales (e.g. `extraversion`) be computed from items (e.g. `extra_1`, `extra_2`)?
 #' @param join Logical. If TRUE (default), joins all surveys into one wide dataframe.
-#' @param remove_test_sessions Logical. Filter out sessions marked as
-#'   testing? This also drops every session whose code contains `"XXX"`.
-#'   formr gives test sessions such codes, but participants created with
-#'   *New Named User* get them too and are dropped as well. To keep them,
-#'   set this to `FALSE` and remove the test sessions that
-#'   [formr_api_sessions()] lists (see the examples).
+#' @param remove_test_sessions Logical. Remove the sessions that formr marks
+#'   as tests (`testing` in [formr_api_sessions()])? Only if formr doesn't
+#'   say which ones those are (e.g. because your API credential lacks the
+#'   `session:read` scope) are the sessions removed whose code contains
+#'   `"XXX"`, with a warning. Test sessions have such codes, but so do the
+#'   participants you added with *New Named User*.
 #' @param verbose Logical. Print progress messages?
 #'
 #' @details Joining works as in [formr_api_fetch_results()]: when more than
@@ -139,11 +139,6 @@ formr_api_fetch_results <- function(run_name = .formr$run_name, surveys = NULL, 
 #'
 #' # The intake survey only, as its own tibble
 #' intake <- formr_api_results("my-study", surveys = "intake", join = FALSE)$intake
-#'
-#' # Keep participants whose code contains "XXX"; drop test sessions by flag
-#' results <- formr_api_results("my-study", remove_test_sessions = FALSE)
-#' test <- formr_api_sessions("my-study", testing = TRUE, limit = 10000)
-#' results <- results[!results$session %in% test$session, ]
 #' }
 formr_api_results <- function(run_name = .formr$run_name,
 															...,
@@ -163,21 +158,26 @@ formr_api_results <- function(run_name = .formr$run_name,
 	structure <- formr_api_run_structure(run_name)
 	
 	# 2. Prepare Test Session Filter
-	test_session_codes <- character(0)
+	test_session_codes <- NULL
 	
 	if (remove_test_sessions) {
-		tryCatch({
-			all_sessions <- formr_api_sessions(run_name, limit = 100000)
-			if ("testing" %in% names(all_sessions) && "session" %in% names(all_sessions)) {
-				test_sessions_df <- all_sessions[all_sessions$testing == 1 | all_sessions$testing == TRUE, ]
-				test_session_codes <- unique(test_sessions_df$session)
-				if (length(test_session_codes) > 0) {
-					log_msg("... Identified %d test sessions via API.", length(test_session_codes))
-				}
-			}
-		}, error = function(e) {
-			warning("Could not fetch session metadata from API. Falling back to 'XXX' pattern matching.")
-		})
+		test_session_codes <- .fetch_test_session_codes(run_name)
+		if (length(test_session_codes) > 0) {
+			log_msg("... Identified %d test sessions via API.", length(test_session_codes))
+		}
+	}
+	
+	drop_test_sessions <- function(df) {
+		if (!remove_test_sessions || !"session" %in% names(df)) return(df)
+		
+		is_test <- if (is.null(test_session_codes)) {
+			grepl("XXX", df$session)
+		} else {
+			df$session %in% test_session_codes
+		}
+		if (!any(is_test)) return(df)
+		
+		.log_action(df[!is_test, ], "Filter", sprintf("Removed %d test sessions", sum(is_test)))
 	}
 	
 	# 3. Fetch Results
@@ -221,16 +221,7 @@ formr_api_results <- function(run_name = .formr$run_name,
 		if (nrow(df) == 0) return(df)
 		
 		# 1. Filter Test Sessions
-		if (remove_test_sessions && "session" %in% names(df)) {
-			initial_count <- nrow(df)
-			if (length(test_session_codes) > 0) df <- df[ !df$session %in% test_session_codes, ]
-			df <- df[ !grepl("XXX", df$session), ]
-			
-			n_removed <- initial_count - nrow(df)
-			if (n_removed > 0) {
-				df <- .log_action(df, "Filter", sprintf("Removed %d test sessions", n_removed))
-			}
-		}
+		df <- drop_test_sessions(df)
 		
 		# 2. Identify and Drop Non-Data Columns
 		survey_meta <- .extract_items_for_survey(structure, survey_name)
@@ -268,7 +259,7 @@ formr_api_results <- function(run_name = .formr$run_name,
 	# 5. Apply & Join
 	log_msg("Processing data...")
 	processed_list <- purrr::imap(raw_results_list, function(df, name) {
-		if (name == "shuffles") return(df)
+		if (name == "shuffles") return(drop_test_sessions(df))
 		process_single_survey(df, name)
 	})
 	
@@ -580,6 +571,31 @@ formr_api_aggregate <- function(results, item_list, min_items = 2) {
 		results <- .log_action(results, "Scale", sprintf("Computed %d scales (means)", scales_created))
 	}
 	results
+}
+
+#' Helper: Codes of a run's test sessions
+#'
+#' Read from the sessions' `testing` flag. Returns `NULL`, with a warning, if
+#' the flags can't be read, so that callers fall back on the code pattern.
+#' @noRd
+.fetch_test_session_codes <- function(run_name, page_size = 10000L) {
+	codes <- tryCatch({
+		sessions <- .fetch_all_pages(function(limit, offset) {
+			formr_api_sessions(run_name, testing = TRUE, limit = limit,
+				offset = offset, verbose = FALSE)
+		}, page_size)
+		
+		if (nrow(sessions) == 0) {
+			character(0)
+		} else if (all(c("session", "testing") %in% names(sessions))) {
+			unique(sessions$session[sessions$testing %in% TRUE])
+		}
+	}, error = function(e) NULL)
+	
+	if (is.null(codes)) {
+		warning("Could not fetch session metadata from API. Falling back to 'XXX' pattern matching.", call. = FALSE)
+	}
+	codes
 }
 
 #' Helper: Restore the names of choices sent as a JSON array

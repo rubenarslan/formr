@@ -25,7 +25,7 @@ http_interactions:
   recorded_at: 2026-02-02 18:05:26
 - request:
     method: GET
-    uri: http://formr-host-redacted/v1/runs/test-run/sessions?limit=1e%2B05&offset=0
+    uri: http://formr-host-redacted/v1/runs/test-run/sessions?limit=10000&offset=0&testing=1
   response:
     status: 200
     headers:
