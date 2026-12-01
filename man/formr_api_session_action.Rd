@@ -9,7 +9,8 @@ formr_api_session_action(
   session_codes,
   action,
   position = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  testing = NULL
 )
 }
 \arguments{
@@ -22,6 +23,9 @@ formr_api_session_action(
 \item{position}{Required only if action is "move_to_position".}
 
 \item{verbose}{Logical. If TRUE (default), reports progress via \code{\link[=message]{message()}}.}
+
+\item{testing}{Required only if action is "toggle_testing": \code{TRUE} makes the
+sessions test sessions, \code{FALSE} makes them real ones.}
 }
 \value{
 A logical vector indicating success for each session.
@@ -42,5 +46,9 @@ formr_api_session_action("my-study", session_codes = waiting,
 # Or end their current module and let them move on through the run
 formr_api_session_action("my-study", session_codes = waiting,
   action = "advance")
+
+# Mark a session as a test session
+formr_api_session_action("my-study", session_codes = waiting[1],
+  action = "toggle_testing", testing = TRUE)
 }
 }
