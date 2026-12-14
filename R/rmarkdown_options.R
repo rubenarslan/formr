@@ -8,6 +8,14 @@
 #' Errors in R chunks are shown in the output instead of stopping the
 #' rendering, unless `break_on_error = TRUE`.
 #'
+#' With `self_contained = FALSE`, pandoc doesn't see base64 data URIs of 1000
+#' characters or more, such as figures knitted with
+#' `knitr::opts_knit$set(upload.fun = knitr::image_uri)`: it gets a short
+#' stand-in for each, and the data URIs replace them in the rendered HTML,
+#' which is the same as before. pandoc and rmarkdown took seconds for each
+#' such figure. `options(formr.hide_data_uris_from_pandoc = FALSE)` renders
+#' without the stand-ins.
+#'
 #' @param add_to_format add these arguments to the default specification
 #' @param fragment.only whether to get only a html fragment
 #' @param section_divs whether to disable --section-divs (headings generate section including everything up to the next same-or-higher-level heading)
@@ -38,8 +46,115 @@ markdown_custom_options = function(add_to_format = c("+autolink_bare_uris",
     output$pandoc$to = "html5"
     output$pandoc$args = setdiff(output$pandoc$args, "--section-divs")
   }
-  
+
+  self_contained = list(...)[["self_contained"]]
+  if (length(self_contained) == 1 && identical(as.logical(self_contained), FALSE)) {
+    output = hide_data_uris_from_pandoc(output)
+  }
+
   output
+}
+
+# Long base64 data URIs cost a render seconds: pandoc 3.1 parses them at
+# 5-7 ms per KB, and rmarkdown up to 2.32 runs every <img src> of a
+# self_contained = FALSE render through utils::URLdecode, whose time grows
+# with the square of the length in R up to 4.5 (rstudio/rmarkdown#2651).
+# formr renders labels and feedback that way, every figure a data URI
+# (knitr::image_uri), so a page with two plots spent seconds, with R's
+# URLdecode up to 20 s per figure, on strings no step needs to read.
+# So pandoc gets a short stand-in for each long payload, and the payloads go
+# back into the HTML once rmarkdown's own post-processing is done, and into
+# the Markdown file, which rmarkdown keeps with keep_md. A stand-in is
+# longer than pandoc's 72 columns, as each payload it stands for is, so pandoc
+# breaks lines and sizes pipe tables as it would have.
+# options(formr.hide_data_uris_from_pandoc = FALSE), also from a chunk of
+# the document itself, renders without it.
+hide_data_uris_from_pandoc = function(output) {
+  base_pre_processor = output$pre_processor
+  base_post_processor = output$post_processor
+  hidden = NULL
+
+  output$pre_processor = function(metadata, input_file, runtime, knit_meta,
+                                  files_dir, output_dir) {
+    args = NULL
+    if (is.function(base_pre_processor)) {
+      args = base_pre_processor(metadata, input_file, runtime, knit_meta,
+                                files_dir, output_dir)
+    }
+    hidden <<- NULL
+    if (isTRUE(getOption("formr.hide_data_uris_from_pandoc", TRUE))) {
+      hidden <<- data_uris_hide(input_file)
+    }
+    args
+  }
+
+  output$post_processor = function(metadata, input_file, output_file, clean,
+                                   verbose) {
+    if (is.function(base_post_processor)) {
+      output_file = base_post_processor(metadata, input_file, output_file,
+                                        clean, verbose)
+    }
+    if (!is.null(hidden)) {
+      data_uris_restore(output_file, hidden)
+      write_bytes(input_file, hidden$original)
+      hidden <<- NULL
+    }
+    output_file
+  }
+  output
+}
+
+# The base64 payload of a data URI, 1000 characters or longer.
+data_uri_payload_pattern = paste0(
+  "data:[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+",
+  "(?:;[A-Za-z0-9!#$&^_.+=-]+)*;base64,\\K[A-Za-z0-9+/]{1000,}={0,2}")
+
+# Replaces each long data URI payload in `path` by a stand-in. Returns NULL
+# if there is none, else what data_uris_restore() needs. A stand-in is the
+# file's MD5 (which the file can't contain), the payload's number and the MD5
+# again, in lower case letters and digits, so pandoc passes it on unchanged.
+data_uris_hide = function(path) {
+  original = read_bytes(path)
+  matches = gregexpr(data_uri_payload_pattern, original, perl = TRUE,
+                     useBytes = TRUE)
+  if (matches[[1]][1] == -1) {
+    return(NULL)
+  }
+  payloads = regmatches(original, matches)[[1]]
+  key = unname(tools::md5sum(path))
+  hidden_text = original
+  regmatches(hidden_text, matches) = list(
+    paste0("formrdatauri", key, sprintf("%06d", seq_along(payloads)), key))
+  write_bytes(path, hidden_text)
+  list(original = original, payloads = payloads,
+       stand_in = paste0("formrdatauri", key, "([0-9]{6})", key))
+}
+
+# Puts the payloads back in place of their stand-ins in `path`.
+data_uris_restore = function(path, hidden) {
+  text = read_bytes(path)
+  matches = gregexpr(hidden$stand_in, text, perl = TRUE, useBytes = TRUE)
+  if (matches[[1]][1] == -1) {
+    return(invisible(path))
+  }
+  number = as.integer(sub(hidden$stand_in, "\\1",
+                          regmatches(text, matches)[[1]], perl = TRUE,
+                          useBytes = TRUE))
+  regmatches(text, matches) = list(hidden$payloads[number])
+  write_bytes(path, text)
+  invisible(path)
+}
+
+read_bytes = function(path) {
+  size = file.info(path)$size
+  if (is.na(size) || size == 0) {
+    return("")
+  }
+  rawToChar(readBin(path, "raw", size))
+}
+
+write_bytes = function(path, text) {
+  writeBin(charToRaw(text), path)
 }
 
 

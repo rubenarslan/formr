@@ -34,3 +34,12 @@ The current default rmarkdown additions to Pandoc's enhanced markdown are: +auto
 Errors in R chunks are shown in the output instead of stopping the
 rendering, unless \code{break_on_error = TRUE}.
 }
+\details{
+With \code{self_contained = FALSE}, pandoc doesn't see base64 data URIs of 1000
+characters or more, such as figures knitted with
+\code{knitr::opts_knit$set(upload.fun = knitr::image_uri)}: it gets a short
+stand-in for each, and the data URIs replace them in the rendered HTML,
+which is the same as before. pandoc and rmarkdown took seconds for each
+such figure. \code{options(formr.hide_data_uris_from_pandoc = FALSE)} renders
+without the stand-ins.
+}
