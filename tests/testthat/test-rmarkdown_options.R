@@ -184,6 +184,8 @@ test_that("formr_inline_render keeps knitted figures as data URIs", {
     "plot(1:10)",
     "```", sep = "\n"), self_contained = FALSE, dir = dir, quiet = TRUE)
 
-  expect_match(html, "<img src=\"data:image/png;base64,[A-Za-z0-9+/]{1000,}")
+  # perl: R-devel's TRE refuses a repetition count above 255
+  expect_match(html, "<img src=\"data:image/png;base64,[A-Za-z0-9+/]{1000,}",
+               perl = TRUE)
   expect_false(grepl("formrdatauri", html, fixed = TRUE))
 })
