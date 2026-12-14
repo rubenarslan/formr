@@ -100,3 +100,92 @@ test_that("paste.knit_asis works correctly", {
   # Check content
   expect_equal(as.character(result), "# Headline 1\n\n\n## Headline 2")
 }) 
+# With self_contained = FALSE, long base64 data URIs (formr's figures,
+# knitr::image_uri) are hidden from pandoc, which parses them slowly, and
+# from rmarkdown's URLdecode of each <img src>, and put back afterwards. The
+# HTML has to be exactly what pandoc makes of the data URIs themselves.
+data_uri_test_payload <- function(n, from) {
+  bytes <- as.raw(rep_len(c(from, rev(from)), n))
+  gsub("[[:space:]]", "", jsonlite::base64_enc(bytes))
+}
+
+data_uri_test_doc <- function() {
+  payloads <- c(data_uri_test_payload(6000, 0:255),
+                data_uri_test_payload(3000, 10:200))
+  # @1@ and @2@: placeholders that base64 can't contain
+  md <- c(
+    "Text before ![a plot](data:image/png;base64,@1@) and after it, long enough for pandoc to wrap the line.",
+    "",
+    "<img src=\"data:image/png;base64,@1@\" width=\"50%\" />",
+    "",
+    "| a | b |", "|---|---|", "| ![](data:image/svg+xml;base64,@2@) | x |",
+    "",
+    "A bare data:image/png;base64,@2@ in text, `data:image/png;base64,@2@` in code.",
+    "",
+    "```{=html}",
+    "<div style=\"background: url(data:image/gif;base64,@2@)\"></div>",
+    "```",
+    "",
+    "Grüße ![](data:image/png;base64,iVBORw0KGgo=)")
+  md <- gsub("@1@", payloads[1], md, fixed = TRUE)
+  md <- gsub("@2@", payloads[2], md, fixed = TRUE)
+  list(text = paste(md, collapse = "\n"), payloads = payloads)
+}
+
+render_data_uri_test_doc <- function(text, hide) {
+  dir <- tempfile("formr_data_uris")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  withr::local_options(formr.hide_data_uris_from_pandoc = hide)
+  pandoc_input <- NULL
+  format <- markdown_hard_line_breaks(self_contained = FALSE,
+    fragment.only = TRUE, section_divs = FALSE, keep_md = TRUE)
+  format$pandoc$convert_fun <- function(input, ...) {
+    pandoc_input <<- read_bytes(input)
+    rmarkdown::pandoc_convert(input, ...)
+  }
+  input <- file.path(dir, "knit.Rmd")
+  writeLines(text, input, useBytes = TRUE)
+  output <- rmarkdown::render(input, output_format = format, quiet = TRUE)
+  list(html = read_bytes(output), pandoc_input = pandoc_input,
+       md = read_bytes(file.path(dir, "knit.md")))
+}
+
+test_that("pandoc doesn't see long data URIs and the HTML is the same", {
+  skip_if_not(rmarkdown::pandoc_available())
+  skip_if_not_installed("withr")
+  skip_if_not("convert_fun" %in% names(formals(rmarkdown::pandoc_options)))
+
+  doc <- data_uri_test_doc()
+  shown <- render_data_uri_test_doc(doc$text, hide = FALSE)
+  hidden <- render_data_uri_test_doc(doc$text, hide = TRUE)
+
+  expect_identical(hidden$html, shown$html)
+  expect_identical(hidden$md, shown$md)
+  for (payload in doc$payloads) {
+    expect_true(grepl(payload, shown$pandoc_input, fixed = TRUE))
+    expect_false(grepl(payload, hidden$pandoc_input, fixed = TRUE))
+    expect_true(grepl(payload, hidden$html, fixed = TRUE))
+  }
+  expect_true(grepl("base64,iVBORw0KGgo=", hidden$pandoc_input, fixed = TRUE))
+  expect_false(grepl("formrdatauri", hidden$html, fixed = TRUE))
+})
+
+test_that("formr_inline_render keeps knitted figures as data URIs", {
+  skip_if_not(rmarkdown::pandoc_available())
+  skip_if_not(capabilities("png"))
+
+  dir <- tempfile("formr_data_uri_figure")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  html <- formr_inline_render(paste(
+    "```{r, echo = FALSE}",
+    "knitr::opts_knit$set(upload.fun = knitr::image_uri)",
+    "plot(1:10)",
+    "```", sep = "\n"), self_contained = FALSE, dir = dir, quiet = TRUE)
+
+  # perl: R-devel's TRE refuses a repetition count above 255
+  expect_match(html, "<img src=\"data:image/png;base64,[A-Za-z0-9+/]{1000,}",
+               perl = TRUE)
+  expect_false(grepl("formrdatauri", html, fixed = TRUE))
+})

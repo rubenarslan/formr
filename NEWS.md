@@ -1,3 +1,17 @@
+# formr 1.4.1
+
+* `formr_inline_render()`, `formr_render()` and other renders with
+  `markdown_custom_options(self_contained = FALSE)` no longer show pandoc
+  base64 data URIs of 1000 characters or more, such as the figures formr
+  embeds in labels and feedback. pandoc gets a short stand-in for each, and
+  the data URIs replace them in the rendered HTML, which is the same as
+  before. pandoc read each figure for about a second, and rmarkdown (up to
+  2.32) then ran it through R's `utils::URLdecode()`, whose time grows with
+  the square of the length: a feedback page with two large plots took 5.5 s
+  where `URLdecode()` was fixed and 96 s where it wasn't, and now takes
+  2.5 s. `options(formr.hide_data_uris_from_pandoc = FALSE)` renders without
+  the stand-ins.
+
 # formr 1.4.0
 
 * `formr_api_results()`: items whose choices are coded 0, 1, 2, ... get their
