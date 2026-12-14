@@ -64,3 +64,13 @@ markdown_custom_options(
 An rmarkdown `output_format` object (from
 [`rmarkdown::html_document()`](https://pkgs.rstudio.com/rmarkdown/reference/html_document.html)/`html_fragment()`)
 with customised pandoc/knitr options.
+
+## Details
+
+With `self_contained = FALSE`, pandoc doesn't see base64 data URIs of
+1000 characters or more, such as figures knitted with
+`knitr::opts_knit$set(upload.fun = knitr::image_uri)`: it gets a short
+stand-in for each, and the data URIs replace them in the rendered HTML,
+which is the same as before. pandoc and rmarkdown took seconds for each
+such figure. `options(formr.hide_data_uris_from_pandoc = FALSE)` renders
+without the stand-ins.

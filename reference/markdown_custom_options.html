@@ -15,7 +15,7 @@ rendering, unless break_on_error = TRUE."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,6 +115,16 @@ rendering, unless <code>break_on_error = TRUE</code>.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An rmarkdown <code>output_format</code> object (from <code><a href="https://pkgs.rstudio.com/rmarkdown/reference/html_document.html" class="external-link">rmarkdown::html_document()</a></code>/<code>html_fragment()</code>) with customised pandoc/knitr options.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>With <code>self_contained = FALSE</code>, pandoc doesn't see base64 data URIs of 1000
+characters or more, such as figures knitted with
+<code>knitr::opts_knit$set(upload.fun = knitr::image_uri)</code>: it gets a short
+stand-in for each, and the data URIs replace them in the rendered HTML,
+which is the same as before. pandoc and rmarkdown took seconds for each
+such figure. <code>options(formr.hide_data_uris_from_pandoc = FALSE)</code> renders
+without the stand-ins.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

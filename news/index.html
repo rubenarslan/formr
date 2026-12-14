@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">formr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,6 +59,11 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.4.1" id="formr-141">formr 1.4.1<a class="anchor" aria-label="anchor" href="#formr-141"></a></h2>
+<ul><li>
+<code><a href="../reference/formr_inline_render.html">formr_inline_render()</a></code>, <code><a href="../reference/formr_render.html">formr_render()</a></code> and other renders with <code>markdown_custom_options(self_contained = FALSE)</code> no longer show pandoc base64 data URIs of 1000 characters or more, such as the figures formr embeds in labels and feedback. pandoc gets a short stand-in for each, and the data URIs replace them in the rendered HTML, which is the same as before. pandoc read each figure for about a second, and rmarkdown (up to 2.32) then ran it through R’s <code><a href="https://rdrr.io/r/utils/URLencode.html" class="external-link">utils::URLdecode()</a></code>, whose time grows with the square of the length: a feedback page with two large plots took 5.5 s where <code><a href="https://rdrr.io/r/utils/URLencode.html" class="external-link">URLdecode()</a></code> was fixed and 96 s where it wasn’t, and now takes 2.5 s. <code>options(formr.hide_data_uris_from_pandoc = FALSE)</code> renders without the stand-ins.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.0" id="formr-140">formr 1.4.0<a class="anchor" aria-label="anchor" href="#formr-140"></a></h2>
 <ul><li><p><code><a href="../reference/formr_api_results.html">formr_api_results()</a></code>: items whose choices are coded 0, 1, 2, … get their labels, and reverse-keyed ones among them are reversed. Both were skipped until now, so scales built from such items were wrong: the items that should have been reversed entered them as they were. The same holds for <code><a href="../reference/formr_api_recognise.html">formr_api_recognise()</a></code> and <code><a href="../reference/formr_api_reverse.html">formr_api_reverse()</a></code>. If you used a scale that has reverse-keyed items and choices coded from 0, compute it again.</p></li>
