@@ -34,8 +34,7 @@ Invisibly \code{NULL}; called for its side effect of obtaining and caching an OA
 Connects to the API. If no credentials are provided, the auto-pickup
 chain is: the package's hidden \code{.formr} env (set automatically when
 the code runs inside an OpenCPU session on rforms.org), then the
-calling-frame chain (for legacy injectors that wrote bare locals into
-the wrapper scope), then the keyring.
+keyring.
 }
 \details{
 Inside a formr study, the server fills \code{.formr} with a token only if the

@@ -92,8 +92,7 @@ formr_api_session <- function() {
 #' Connects to the API. If no credentials are provided, the auto-pickup
 #' chain is: the package's hidden `.formr` env (set automatically when
 #' the code runs inside an OpenCPU session on rforms.org), then the
-#' calling-frame chain (for legacy injectors that wrote bare locals into
-#' the wrapper scope), then the keyring.
+#' keyring.
 #'
 #' Inside a formr study, the server fills `.formr` with a token only if the
 #' study owner's account has API access (admin level 2) and the R code
@@ -139,22 +138,13 @@ formr_api_authenticate <- function(host = "https://rforms.org",
 																	 account = NULL,
 																	 verbose = TRUE) {
 
-	# 0a. Hidden `.formr` env — preferred, set by rforms.org without
+	# 0. Hidden `.formr` env — preferred, set by rforms.org without
 	# polluting any visible scope.
 	if ((missing(access_token) || is.null(access_token)) && !is.null(.formr$access_token)) {
 		access_token <- .formr$access_token
 	}
 	if ((missing(host) || is.null(host)) && !is.null(.formr$host)) {
 		host <- .formr$host
-	}
-
-	# 0b. Calling-frame chain (legacy OpenCPU injection that wrote
-	# bare `access_token` / `host` locals into the wrapper scope).
-	if ((missing(access_token) || is.null(access_token)) && exists("access_token", envir = parent.frame(), inherits = TRUE)) {
-		access_token <- get("access_token", envir = parent.frame(), inherits = TRUE)
-	}
-	if ((missing(host) || is.null(host)) && exists("host", envir = parent.frame(), inherits = TRUE)) {
-		host <- get("host", envir = parent.frame(), inherits = TRUE)
 	}
 	
 	# 1. Try to load from Keyring if missing

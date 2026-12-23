@@ -150,3 +150,102 @@ test_that("formr_api_authenticate captures expiry time from OAuth response", {
 		rm("session", envir = .formr_state)
 	}
 })
+
+local_clean_auth_state <- function(.env = parent.frame()) {
+	clear <- function() {
+		if (exists("session", envir = formr:::.formr_state)) {
+			rm("session", envir = formr:::.formr_state)
+		}
+		if (exists("auth_params", envir = formr:::.formr_state)) {
+			rm("auth_params", envir = formr:::.formr_state)
+		}
+	}
+	clear()
+	had_host <- exists("host", envir = .formr, inherits = FALSE)
+	had_token <- exists("access_token", envir = .formr, inherits = FALSE)
+	old_host <- if (had_host) get("host", envir = .formr, inherits = FALSE) else NULL
+	old_token <- if (had_token) get("access_token", envir = .formr, inherits = FALSE) else NULL
+	if (had_host) rm("host", envir = .formr)
+	if (had_token) rm("access_token", envir = .formr)
+	cleanup <- function() {
+		clear()
+		if (had_host) {
+			assign("host", old_host, envir = .formr)
+		} else if (exists("host", envir = .formr, inherits = FALSE)) {
+			rm("host", envir = .formr)
+		}
+		if (had_token) {
+			assign("access_token", old_token, envir = .formr)
+		} else if (exists("access_token", envir = .formr, inherits = FALSE)) {
+			rm("access_token", envir = .formr)
+		}
+	}
+	do.call(on.exit, list(as.call(list(cleanup)), add = TRUE), envir = .env)
+}
+
+test_that("formr_api_authenticate ignores host and access_token in calling environments", {
+	local_clean_auth_state()
+
+	if (requireNamespace("keyring", quietly = TRUE)) {
+		old_backend <- getOption("keyring_backend")
+		options(keyring_backend = "env")
+		on.exit(options(keyring_backend = old_backend), add = TRUE)
+	}
+
+	host <- "https://db.example.org"
+	access_token <- "other_service_token"
+
+	expect_error(formr_api_authenticate(verbose = FALSE), "No credentials found")
+	expect_null(formr_api_session())
+
+	call_from_nested <- function() formr_api_authenticate(verbose = FALSE)
+	expect_error(call_from_nested(), "No credentials found")
+	expect_null(formr_api_session())
+})
+
+test_that("formr_api_authenticate does not use caller host for keyring lookup", {
+	skip_if_not_installed("keyring")
+	local_clean_auth_state()
+
+	old_backend <- getOption("keyring_backend")
+	options(keyring_backend = "env")
+	on.exit(options(keyring_backend = old_backend), add = TRUE)
+
+	formr_store_keys(
+		host = "https://db.example.org",
+		access_token = "db_keyring_token",
+		verbose = FALSE
+	)
+	on.exit(
+		try(keyring::key_delete("formr_https://db.example.org", "access_token"), silent = TRUE),
+		add = TRUE,
+		after = FALSE
+	)
+
+	host <- "https://db.example.org"
+	expect_error(formr_api_authenticate(verbose = FALSE), "No credentials found")
+	expect_null(formr_api_session())
+})
+
+test_that("formr_api_authenticate uses .formr and prefers explicit arguments over .formr", {
+	local_clean_auth_state()
+
+	.formr$host <- "https://study.example.org"
+	.formr$access_token <- "study_token"
+	host <- "https://db.example.org"
+	access_token <- "other_service_token"
+
+	formr_api_authenticate(verbose = FALSE)
+	s <- formr_api_session()
+	expect_equal(s$base_url$hostname, "study.example.org")
+	expect_equal(s$token, "study_token")
+
+	formr_api_authenticate(
+		host = "https://explicit.example.org",
+		access_token = "explicit_token",
+		verbose = FALSE
+	)
+	s <- formr_api_session()
+	expect_equal(s$base_url$hostname, "explicit.example.org")
+	expect_equal(s$token, "explicit_token")
+})
